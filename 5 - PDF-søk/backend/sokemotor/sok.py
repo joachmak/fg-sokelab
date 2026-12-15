@@ -1,6 +1,6 @@
 """Søkemodulen – HER skal dere skrive kode.
 
-Søke-API-et (main.py) kaller `search()` både når noen søker i frontend og når
+Søke-API-et (api/main.py) kaller `search()` både når noen søker i frontend og når
 evalueringen kjører.
 
 Kontrakt – `search()` skal returnere en liste med opptil `k` treff, sortert med
@@ -24,7 +24,7 @@ Tips:
 
 from opensearchpy import OpenSearch
 
-from shared.config import INDEX_NAME  # noqa: F401
+from sokemotor.felles import INDEX_NAME
 
 
 def search(client: OpenSearch, query: str, k: int = 10) -> list[dict]:

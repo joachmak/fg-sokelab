@@ -29,7 +29,7 @@ const NODE_INFO = {
   },
   search: {
     text: "Søkemodulen – her skriver dere kode. Gjør en spørring om til en rangert liste med sider ved å kalle OpenSearch (og kanskje modeller). Kjør et søk over for å se nøyaktig hvilke kall den gjør.",
-    file: "backend/api/search.py",
+    file: "backend/sokemotor/sok.py",
   },
   models: {
     text: "Embedding-modeller (sentence-transformers, CLIP) og cross-encodere. Brukes både ved indeksering (vektorer for dokumentene) og ved søk (vektor for spørringen). Samme modell må brukes begge steder!",
@@ -52,7 +52,7 @@ const NODE_INFO = {
   },
   pipeline: {
     text: "Indekseringsmodulen – her skriver dere kode. setup_index() lager indeksen med mapping, process_pdf() parser PDF-en, deler den opp og sender dokumenter til OpenSearch.",
-    file: "backend/indexer/pipeline.py",
+    file: "backend/sokemotor/indeksering.py",
     scroll: "opensearch",
   },
 };
@@ -61,12 +61,12 @@ const NODE_INFO = {
 const SOLUTION_NODE_INFO = {
   search: {
     text: "Løsningsforslaget: hybridsøk. Spørringen encodes med bge og CLIP, og det kjøres tre søk (BM25, kNN på tekst, kNN på bilder) som slås sammen per side med Reciprocal Rank Fusion.",
-    file: "fasilitator/losning/search.py",
+    file: "fasilitator/losning/sok.py",
     scroll: "losning",
   },
   pipeline: {
     text: "Løsningsforslaget: PDF-en leses side for side, teksten renses og deles i overlappende chunks, bildene hentes ut, og alt får embeddings før det bulk-indekseres.",
-    file: "fasilitator/losning/pipeline.py",
+    file: "fasilitator/losning/indeksering.py",
     scroll: "losning",
   },
 };
@@ -109,7 +109,7 @@ function buildSteps(trace, clientMs, url) {
       node: "search",
       edge: "api-search",
       title: "main.py kaller search(client, query, k)",
-      subtitle: solution ? "fasilitator/losning/search.py (løsningsforslaget)" : "api/search.py",
+      subtitle: solution ? "fasilitator/losning/sok.py (løsningsforslaget)" : "sokemotor/sok.py",
       solution,
       ms: root.duration_ms,
       start_ms: root.start_ms,

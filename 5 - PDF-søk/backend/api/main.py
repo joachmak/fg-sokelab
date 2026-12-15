@@ -4,14 +4,14 @@ Endepunkter:
     GET  /api/documents                  – liste over opplastede PDF-er og status
     POST /api/documents                  – last opp en PDF (lagres i Postgres)
     POST /api/reindex                    – be indekseringsmodulen indeksere alt på nytt
-    GET  /api/search?q=...&k=10          – søk (kaller search.search)
+    GET  /api/search?q=...&k=10          – søk (kaller sokemotor.sok.search)
     GET  /api/pages/{filename}/{page}.png – bilde av en side, til visning i frontend
     GET  /api/eval/dev                   – kjør evaluering mot dev-settet
     POST /api/eval                       – kjør evaluering mot en opplastet fasit
     GET  /api/mode, PUT /api/mode        – bryteren deres kode ⇄ løsningsforslaget (fasilitator)
     /api/inspect/...                     – siden «Under panseret» (se inspect.py)
 
-Dere trenger ikke å endre denne filen – søkelogikken hører hjemme i search.py.
+Dere trenger ikke å endre denne filen – søkelogikken hører hjemme i sokemotor/sok.py.
 """
 
 import json
@@ -24,11 +24,11 @@ import pymupdf
 from fastapi import Body, FastAPI, HTTPException, UploadFile
 from fastapi.responses import Response
 
-from api import search as search_module
 from api.evaluation import run_evaluation
 from api.inspect import router as inspect_router
 from shared import db, solution
 from shared.opensearch import create_client
+from sokemotor import sok as search_module
 
 DEV_QRELS_PATH = Path(__file__).parent.parent / "data" / "dev-qrels.json"
 
@@ -39,9 +39,9 @@ db.ensure_schema()
 
 
 def active_search_module():
-    """Deltakernes search.py – eller løsningsforslaget hvis bryteren er slått på."""
+    """Deltakernes sokemotor/sok.py – eller løsningsforslaget hvis bryteren er slått på."""
     if db.get_mode() == "solution" and solution.available():
-        return solution.load("search")
+        return solution.load("sok")
     return search_module
 
 

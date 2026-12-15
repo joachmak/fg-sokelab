@@ -9,12 +9,12 @@ const H = 108;
 export const NODES = {
   frontend: { x: 20, y: 34, title: "Nettleser", sub: "frontend/ (React)" },
   api: { x: 250, y: 34, title: "Søke-API", sub: "api/main.py" },
-  search: { x: 480, y: 34, title: "search()", sub: "api/search.py", todo: true },
+  search: { x: 480, y: 34, title: "search()", sub: "sokemotor/sok.py", todo: true },
   models: { x: 535, y: 176, title: "ML-modeller", sub: "shared/models.py" },
   opensearch: { x: 800, y: 34, w: 180, h: 390, title: "OpenSearch", sub: "søkeindeksen" },
   postgres: { x: 20, y: 316, title: "Postgres", sub: "app-databasen" },
   worker: { x: 250, y: 316, title: "Indekserer", sub: "indexer/worker.py" },
-  pipeline: { x: 480, y: 316, title: "process_pdf()", sub: "indexer/pipeline.py", todo: true },
+  pipeline: { x: 480, y: 316, title: "process_pdf()", sub: "sokemotor/indeksering.py", todo: true },
 };
 
 export const EDGES = {
@@ -82,7 +82,7 @@ function nodeStatus(id, overview) {
         },
       };
     case "search":
-      if (solution) return solutionTip("search()", "fasilitator/losning/search.py");
+      if (solution) return solutionTip("search()", "fasilitator/losning/sok.py");
       return code.search?.implemented
         ? {
             level: "good",
@@ -91,7 +91,7 @@ function nodeStatus(id, overview) {
             tip: {
               title: "search() – implementert",
               text: [
-                "Funksjonen i api/search.py gjør noe annet enn bare å kaste NotImplementedError.",
+                "Funksjonen i sokemotor/sok.py gjør noe annet enn bare å kaste NotImplementedError.",
                 "Merk: vi sjekker bare koden, ikke at den virker. Kjør et søk over for å teste den.",
               ],
             },
@@ -109,7 +109,7 @@ function nodeStatus(id, overview) {
             },
           };
     case "pipeline": {
-      if (solution) return solutionTip("process_pdf()", "fasilitator/losning/pipeline.py");
+      if (solution) return solutionTip("process_pdf()", "fasilitator/losning/indeksering.py");
       const missing = ["setup_index", "process_pdf"].filter((f) => !code[f]?.implemented);
       return missing.length === 0
         ? {
@@ -119,7 +119,7 @@ function nodeStatus(id, overview) {
             tip: {
               title: "setup_index() og process_pdf() – implementert",
               text: [
-                "Begge funksjonene i indexer/pipeline.py er skrevet.",
+                "Begge funksjonene i sokemotor/indeksering.py er skrevet.",
                 "Merk: vi sjekker bare koden. Om indekseringen faktisk lyktes, ser dere på Indekserer-boksen.",
               ],
             },

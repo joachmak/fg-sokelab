@@ -32,11 +32,18 @@ def _dcg(gains: list[float]) -> float:
     return sum((2**g - 1) / math.log2(i + 2) for i, g in enumerate(gains))
 
 
+def _page_of(hit, filename: str) -> int | None:
+    """Sidenummeret til et treff, eller None hvis treffet er fra en annen fil eller ugyldig."""
+    if not isinstance(hit, dict) or hit.get("filename") != filename:
+        return None
+    try:
+        return int(hit["page"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def evaluate_query(results: list[dict], filename: str, relevant: dict[int, int]) -> dict:
-    ranked_pages: list[int | None] = []
-    for hit in results[:K]:
-        same_file = hit.get("filename") == filename
-        ranked_pages.append(int(hit["page"]) if same_file and "page" in hit else None)
+    ranked_pages: list[int | None] = [_page_of(hit, filename) for hit in results[:K]]
 
     seen: set[int] = set()
     gains: list[float] = []
@@ -76,6 +83,8 @@ def evaluate_query(results: list[dict], filename: str, relevant: dict[int, int])
 def run_evaluation(qrels: dict, search_fn) -> dict:
     filename = qrels.get("filename", "iir.pdf")
     rows = []
+    other_filenames: set[str] = set()
+    any_matching_hit = False
     started = time.time()
     for q in qrels["queries"]:
         relevant = {int(p): int(g) for p, g in q["relevant"].items()}
@@ -88,6 +97,24 @@ def run_evaluation(qrels: dict, search_fn) -> dict:
         except Exception as e:  # noqa: BLE001
             error = f"{type(e).__name__}: {e}"
             results = []
+        invalid = 0
+        for hit in results[:K]:
+            if not isinstance(hit, dict):
+                invalid += 1
+                continue
+            if hit.get("filename") == filename:
+                any_matching_hit = True
+                if _page_of(hit, filename) is None:
+                    invalid += 1
+            elif hit.get("filename") is not None:
+                other_filenames.add(str(hit.get("filename")))
+            else:
+                invalid += 1
+        if invalid and error is None:
+            error = (
+                f"{invalid} treff mangler gyldig «filename»/«page» – "
+                "hvert treff må være en dict med f.eks. {\"filename\": \"iir.pdf\", \"page\": 117}"
+            )
         metrics = evaluate_query(results, filename, relevant)
         rows.append({
             "id": q["id"],
@@ -100,8 +127,17 @@ def run_evaluation(qrels: dict, search_fn) -> dict:
     def mean(key: str) -> float:
         return sum(r[key] for r in rows) / len(rows) if rows else 0.0
 
+    warning = None
+    if not any_matching_hit and other_filenames:
+        others = ", ".join(sorted(other_filenames)[:3])
+        warning = (
+            f"Fasiten gjelder «{filename}», men alle treffene kom fra {others}. "
+            f"Last opp PDF-en med filnavnet «{filename}» (og reindekser)."
+        )
+
     return {
         "name": qrels.get("name", "ukjent"),
+        "warning": warning,
         "num_queries": len(rows),
         "seconds": round(time.time() - started, 2),
         "summary": {key: mean(key) for key in ["ndcg@10", "mrr@10", "recall@5", "recall@10"]},

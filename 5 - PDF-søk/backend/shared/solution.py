@@ -2,8 +2,8 @@
 
 Løsningsforslaget ligger i `fasilitator/losning/`, som ikke sjekkes inn i git.
 Når bryteren «Løsningsforslaget» er slått på i frontend, bruker søke-API-et og
-indekseringsmodulen filene derfra i stedet for `api/search.py` og
-`indexer/pipeline.py`.
+indekseringsmodulen filene derfra (`sok.py` og `indeksering.py`) i stedet for
+`sokemotor/sok.py` og `sokemotor/indeksering.py`.
 
 Løsningsforslaget skriver til en egen indeks (`SOLUTION_INDEX`), så deltakernes
 indeks aldri blir rørt når man bytter frem og tilbake.
@@ -16,7 +16,7 @@ from types import ModuleType
 
 SOLUTION_DIR = Path(os.getenv("SOLUTION_DIR", "/fasilitator/losning"))
 SOLUTION_INDEX = "iir-losning"
-MODULES = ("search", "pipeline")
+MODULES = ("sok", "indeksering")
 
 _cache: dict[str, tuple[float, ModuleType]] = {}
 

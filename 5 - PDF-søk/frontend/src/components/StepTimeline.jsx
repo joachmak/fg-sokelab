@@ -83,12 +83,12 @@ function StepDetails({ step, onOpenDoc }) {
           {step.solution ? (
             <p>
               <code>api/main.py</code> kaller <code>search(client, query, k)</code> i{" "}
-              <code>fasilitator/losning/search.py</code> – <strong>løsningsforslaget</strong>, fordi bryteren er slått
+              <code>fasilitator/losning/sok.py</code> – <strong>løsningsforslaget</strong>, fordi bryteren er slått
               på. Alt under dette steget skjer inne i funksjonen.
             </p>
           ) : (
             <p>
-              <code>api/main.py</code> kaller <code>search(client, query, k)</code> i <code>api/search.py</code> – koden
+              <code>api/main.py</code> kaller <code>search(client, query, k)</code> i <code>sokemotor/sok.py</code> – koden
               dere skriver. Alt under dette steget skjer inne i funksjonen deres.
             </p>
           )}

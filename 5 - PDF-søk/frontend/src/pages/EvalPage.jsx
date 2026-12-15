@@ -101,6 +101,7 @@ export default function EvalPage({ mode }) {
 
       {error && <ErrorBox error={error} />}
       {notImplemented && <div className="notice">🚧 {notImplemented}</div>}
+      {result?.warning && <div className="notice">⚠️ {result.warning}</div>}
 
       {result && (
         <>

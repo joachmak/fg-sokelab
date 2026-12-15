@@ -19,10 +19,20 @@ søkt, og OpenSearch er tom. Det er deres jobb å fylle inn hullene:
 
 | Fil | Hva |
 |---|---|
-| `backend/indexer/pipeline.py` | Indekseringsmodulen: PDF inn → dokumenter i OpenSearch |
-| `backend/api/search.py` | Søkemodulen: spørring inn → rangerte sider ut |
+| `backend/sokemotor/indeksering.py` | Indekseringsmodulen: PDF inn → dokumenter i OpenSearch |
+| `backend/sokemotor/sok.py` | Søkemodulen: spørring inn → rangerte sider ut |
+| `backend/sokemotor/felles.py` | Det som må være likt i begge: indeksnavn, modellnavn, tekstrensing … |
+
+**Alt dere skal skrive, ligger i mappen `backend/sokemotor/`.** Resten av koden er ferdig infrastruktur.
 
 Se [README.md](README.md) for arkitekturen.
+
+> 🧭 **Dere står helt fritt.** Endre indeksnavn, mapping og analyzere, bruk flere indekser, ingest- og search
+> pipelines, egne filer i `backend/sokemotor/`, nye modeller – hva dere vil. Evalueringen sender bare spørringen inn i
+> `search(client, query, k)` og ser på hvilke `filename` og `page` som kommer tilbake, så den virker uansett hvordan
+> dere bygger resten. Det eneste dere må holde fast ved, er **signaturen og returformatet til `search()`** (se
+> kontrakten i README), og at PDF-en er lastet opp som `iir.pdf`. Nye pip-pakker legges i `backend/requirements.txt`
+> og krever `docker compose up --build`.
 
 ### 🏆 Målet: høyest mulig score
 
@@ -66,7 +76,7 @@ Oppgavene er bevisst åpne. Under hver oppgave finnes hint i lag – bruk så ma
 <summary>💭 Hint 1</summary>
 
 Se på `backend/indexer/worker.py`. Den spør Postgres jevnlig om dokumenter der `indexed_at IS NULL`, og kaller
-`setup_index()` og `process_pdf()` i `pipeline.py`.
+`setup_index()` og `process_pdf()` i `sokemotor/indeksering.py`.
 
 </details>
 
@@ -89,7 +99,7 @@ nDCG er den eneste av dem som bruker **graderingen** (2 = svarer direkte, 1 = de
 
 ## Oppgave 1: Få tekst ut av PDF-en (15 min)
 
-Implementer en første versjon av `setup_index()` og `process_pdf()` i `backend/indexer/pipeline.py`. Start enkelt:
+Implementer en første versjon av `setup_index()` og `process_pdf()` i `backend/sokemotor/indeksering.py`. Start enkelt:
 **ett OpenSearch-dokument per side**. Trykk «Reindekser alt» i frontend når dere vil kjøre koden.
 
 Søke-API-et må kunne si **hvilken fil** og **hvilken side** et treff kommer fra – sørg for at det blir med inn i indeksen.
@@ -171,7 +181,7 @@ def process_pdf(client, filename, pdf_bytes):
 
 ## Oppgave 2: Første søk med BM25 (15 min)
 
-Implementer `search()` i `backend/api/search.py` med et vanlig leksikalsk søk. Sjekk at det fungerer i fanen **Søk**,
+Implementer `search()` i `backend/sokemotor/sok.py` med et vanlig leksikalsk søk. Sjekk at det fungerer i fanen **Søk**,
 og kjør evalueringen. Gi kjøringen et navn, så dere kan følge med på fremgangen i historikken.
 
 **Spørsmål:**
@@ -314,7 +324,8 @@ Forhåndsnedlastede modeller (se `backend/shared/models.py`):
 - `BAAI/bge-small-en-v1.5` – trent spesielt for søk. Les [modellkortet](https://huggingface.co/BAAI/bge-small-en-v1.5)
   om hva som skal stå foran *spørringen*!
 
-Begge gir vektorer med 384 dimensjoner. Indekseringen tar et par minutter på CPU – start med noen få sider mens
+Begge gir vektorer med 384 dimensjoner. Legg modellnavnet i `sokemotor/felles.py`, så indeksering og søk
+garantert bruker samme modell. Indekseringen tar et par minutter på CPU – start med noen få sider mens
 dere tester.
 
 </details>
@@ -353,10 +364,17 @@ Mapping:
 
 I `process_pdf()`:
 
+I `felles.py`:
+
+```python
+TEXT_MODEL = "BAAI/bge-small-en-v1.5"
+```
+
 ```python
 from shared.models import sentence_model
+from sokemotor.felles import TEXT_MODEL
 
-model = sentence_model("BAAI/bge-small-en-v1.5")
+model = sentence_model(TEXT_MODEL)
 vectors = model.encode([c["text"] for c in chunks], batch_size=64, normalize_embeddings=True)
 # legg til "text_vector": vector.tolist() i _source for hver chunk
 ```
@@ -365,7 +383,7 @@ I `search()`:
 
 ```python
 INSTRUCTION = "Represent this sentence for searching relevant passages: "
-vector = sentence_model("BAAI/bge-small-en-v1.5").encode(INSTRUCTION + query, normalize_embeddings=True)
+vector = sentence_model(TEXT_MODEL).encode(INSTRUCTION + query, normalize_embeddings=True)
 body = {
     "size": k,
     "query": {"knn": {"text_vector": {"vector": vector.tolist(), "k": 50}}},

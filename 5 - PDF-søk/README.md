@@ -32,7 +32,7 @@ docker compose up --build    # første bygg tar en stund – gjør det gjerne f�
                  │  (React)     │ ◀────────────── │  (FastAPI)   │   │
                  └──────────────┘   søk / eval    └──────┬───────┘   ▼
                                                          │     ┌──────────────┐
-                                           api/search.py │     │   Postgres   │
+                                        sokemotor/sok.py │     │   Postgres   │
                                                 ✏️ TODO   │     │ (app-database)│
                                                          ▼     └──────┬───────┘
                                                   ┌──────────────┐    │ poller hvert 15. s
@@ -41,7 +41,7 @@ docker compose up --build    # første bygg tar en stund – gjør det gjerne f�
                                                   └──────────────┘    │  Indekserer  │
                                                                       │   (worker)   │
                                                                       └──────────────┘
-                                                               indexer/pipeline.py ✏️ TODO
+                                                        sokemotor/indeksering.py ✏️ TODO
 ```
 
 1. **Frontend** laster opp PDF-en til **søke-API-et**, som lagrer den i **Postgres** (applikasjonsdatabasen).
@@ -64,12 +64,21 @@ eget steg, kan dere bruke `with span("navn"):` fra `shared.tracing`.
 
 ## Hva dere skal endre
 
-Alt er koblet sammen og kjører, men søkelogikken mangler. Dere trenger bare å endre to filer:
+Alt er koblet sammen og kjører, men søkelogikken mangler. Alt dere skal skrive, ligger i **én mappe: `backend/sokemotor/`**.
+
+> 🧭 **Dere står helt fritt.** Endre indeksnavn, mapping og analyzere, bruk flere indekser, ingest- og search
+> pipelines, egne filer i `backend/sokemotor/`, nye modeller – hva dere vil. Evalueringen sender bare spørringen inn i
+> `search(client, query, k)` og ser på hvilke `filename` og `page` som kommer tilbake, så den virker uansett hvordan
+> dere bygger resten. Det eneste dere må holde fast ved, er **signaturen og returformatet til `search()`** (se
+> kontrakten under), og at PDF-en er lastet opp som `iir.pdf`. Nye pip-pakker legges i `backend/requirements.txt`
+> og krever `docker compose up --build`.
+
 
 | Fil | Ansvar |
 |---|---|
-| [`backend/indexer/pipeline.py`](backend/indexer/pipeline.py) | `setup_index()` lager indeksen, `process_pdf()` gjør en PDF om til dokumenter i OpenSearch |
-| [`backend/api/search.py`](backend/api/search.py) | `search()` gjør en spørring om til en rangert liste med sider |
+| [`backend/sokemotor/indeksering.py`](backend/sokemotor/indeksering.py) | `setup_index()` lager indeksen, `process_pdf()` gjør en PDF om til dokumenter i OpenSearch |
+| [`backend/sokemotor/sok.py`](backend/sokemotor/sok.py) | `search()` gjør en spørring om til en rangert liste med sider |
+| [`backend/sokemotor/felles.py`](backend/sokemotor/felles.py) | Det som må være likt ved indeksering og søk: indeksnavn, modellnavn, tekstrensing, chunking … |
 
 Resten er ferdig, men les gjerne koden:
 
@@ -107,8 +116,8 @@ Resten er ferdig, men les gjerne koden:
 
 - Det skjulte testsettet ligger i `fasilitator/test-qrels.json`, som **ikke** sjekkes inn i git (se `.gitignore`).
   Del det på slutten av møtet.
-- Et komplett løsningsforslag (hybridsøk med RRF + CLIP) ligger i `fasilitator/losning/`. Kopier filene inn i
-  `backend/indexer/` og `backend/api/` for å teste. Det scorer ~0.73 nDCG@10 på dev og ~0.79 på test.
+- Et komplett løsningsforslag (hybridsøk med RRF + CLIP) ligger i `fasilitator/losning/`. Kopier `indeksering.py`
+  og `sok.py` inn i `backend/sokemotor/` for å teste. Det scorer ~0.73 nDCG@10 på dev og ~0.79 på test.
 - Enklere: slå på bryteren **«Løsningsforslaget»** øverst i **Under panseret**. Da bruker hele appen (Søk, Evaluering
   og Under panseret) `fasilitator/losning/` i stedet for deltakernes kode, uten at noen filer kopieres. Løsningen
   indekserer til en egen indeks (`iir-losning`), så deltakernes indeks `iir` ikke blir rørt. Første gang bryteren slås

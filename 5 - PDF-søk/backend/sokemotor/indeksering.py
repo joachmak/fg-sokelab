@@ -1,6 +1,6 @@
 """Indekseringsmodulen – HER skal dere skrive kode.
 
-Workeren (worker.py) kaller funksjonene i denne filen:
+Workeren (indexer/worker.py) kaller funksjonene i denne filen:
 
     setup_index(client)
         Kalles før en full (re)indeksering: første gang en PDF lastes opp, og hver
@@ -14,7 +14,8 @@ Workeren (worker.py) kaller funksjonene i denne filen:
 
 Tips:
     - `client` er en opensearch-py-klient: https://docs.opensearch.org/latest/clients/python-low-level/
-    - `shared.config.INDEX_NAME` er et forslag til indeksnavn.
+    - Konstanter og hjelpefunksjoner som også søket trenger (indeksnavn, modellnavn,
+      tekstrensing …) legger dere i `felles.py`, så de alltid er like begge steder.
     - `shared.models` har ferdige hjelpere for å laste embedding-modeller.
     - Søke-API-et må kunne si hvilken fil og hvilken side (1-basert) et treff
       kommer fra. Sørg for at den informasjonen blir med inn i indeksen!
@@ -24,7 +25,7 @@ Tips:
 
 from opensearchpy import OpenSearch
 
-from shared.config import INDEX_NAME  # noqa: F401
+from sokemotor.felles import INDEX_NAME  # noqa: F401
 
 
 def setup_index(client: OpenSearch) -> None:

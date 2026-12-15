@@ -16,7 +16,6 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 
 from shared import db, solution
-from shared.config import INDEX_NAME
 from shared.opensearch import create_client
 from shared.tracing import span, start_trace, summarize
 
@@ -25,9 +24,9 @@ client = create_client()
 
 BACKEND = Path(__file__).parent.parent
 STUDENT_FUNCTIONS = [
-    ("search", "api/search.py"),
-    ("setup_index", "indexer/pipeline.py"),
-    ("process_pdf", "indexer/pipeline.py"),
+    ("search", "sokemotor/sok.py"),
+    ("setup_index", "sokemotor/indeksering.py"),
+    ("process_pdf", "sokemotor/indeksering.py"),
 ]
 
 
@@ -154,13 +153,25 @@ def _index_details(name: str) -> dict | None:
     return {"name": name, "count": count, "mapping": mapping, "settings": interesting}
 
 
+
+def _participant_index_name() -> str | None:
+    """INDEX_NAME fra sokemotor/felles.py – deltakerne kan ha fjernet eller endret den."""
+    try:
+        from sokemotor import felles
+
+        name = getattr(felles, "INDEX_NAME", None)
+        return name if isinstance(name, str) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 @router.get("/overview")
 def overview():
     from api.main import mode_status  # unngår sirkulær import
 
     mode = mode_status()
     use_solution = mode["mode"] == "solution"
-    main_index = solution.SOLUTION_INDEX if use_solution else INDEX_NAME
+    main_index = solution.SOLUTION_INDEX if use_solution else _participant_index_name()
     os_status = _opensearch()
     names = [i["name"] for i in os_status.get("indices", [])]
     index_name = main_index if main_index in names else (names[0] if names else None)
@@ -233,7 +244,7 @@ def solution_details():
     """Detaljer om løsningsforslaget – bare tilgjengelig når bryteren er på."""
     if db.get_mode() != "solution" or not solution.available():
         raise HTTPException(404, "Løsningsforslaget er ikke aktivt")
-    details = {name: _module_details(solution.load(name)) for name in ("search", "pipeline")}
+    details = {key: _module_details(solution.load(name)) for key, name in (("search", "sok"), ("pipeline", "indeksering"))}
     try:
         agg = client.search(
             index=solution.SOLUTION_INDEX,

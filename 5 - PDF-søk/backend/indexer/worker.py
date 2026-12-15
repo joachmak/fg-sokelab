@@ -1,7 +1,7 @@
 """Ferdig: indekseringsmodulens synk-løkke.
 
 Workeren spør applikasjonsdatabasen jevnlig om det finnes PDF-er som ikke er
-indeksert, og kaller `process_pdf()` i pipeline.py for hver av dem.
+indeksert, og kaller `process_pdf()` i sokemotor/indeksering.py for hver av dem.
 
 - Hvis ingen dokumenter er indeksert fra før (første opplasting, eller etter at
   noen har trykket «Reindekser» i frontend), kalles `setup_index()` først.
@@ -18,7 +18,7 @@ import traceback
 from shared import db, solution
 from shared.opensearch import create_client, wait_for_opensearch
 
-from indexer import pipeline
+from sokemotor import indeksering as pipeline
 
 POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "15"))
 
@@ -77,7 +77,7 @@ def sync_solution(client) -> None:
     if not pending:
         return
 
-    pipeline_module = solution.load("pipeline")
+    pipeline_module = solution.load("indeksering")
     if db.solution_counts()["indexed"] == 0:
         log(f"[løsning] Kjører setup_index() for indeksen «{solution.SOLUTION_INDEX}»")
         pipeline_module.setup_index(client)
