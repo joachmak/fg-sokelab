@@ -1,0 +1,105 @@
+services:
+  opensearch:
+    image: opensearchproject/opensearch:3.8.0
+    container_name: pdf-opensearch
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g"
+    ports:
+      - "9200:9200"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:3.8.0
+    container_name: pdf-dashboards
+    environment:
+      - OPENSEARCH_HOSTS=http://opensearch:9200
+      - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
+    ports:
+      - "5601:5601"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+
+  # Applikasjonsdatabasen – her lagres PDF-ene som lastes opp
+  postgres:
+    image: postgres:16-alpine
+    container_name: pdf-postgres
+    environment:
+      - POSTGRES_USER=sokelab
+      - POSTGRES_PASSWORD=sokelab
+      - POSTGRES_DB=sokelab
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sokelab"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Indekseringsmodulen – synker PDF-er fra Postgres inn i OpenSearch
+  indexer:
+    build: ./backend
+    image: sokelab-pdf-backend
+    container_name: pdf-indexer
+    command: watchfiles --filter python "python -m indexer.worker" /app
+    environment: &backend-env
+      - OPENSEARCH_URL=http://opensearch:9200
+      - DATABASE_URL=postgresql://sokelab:sokelab@postgres:5432/sokelab
+      - POLL_INTERVAL_SECONDS=15
+      - PYTHONUNBUFFERED=1
+      - SOLUTION_DIR=/fasilitator/losning
+    volumes:
+      - ./backend:/app
+      # Løsningsforslaget (kun hos fasilitator) – brukes når bryteren i frontend er på
+      - ./fasilitator:/fasilitator:ro
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  # Søke-API-et – brukes av frontend
+  api:
+    build: ./backend
+    image: sokelab-pdf-backend
+    container_name: pdf-api
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+    environment: *backend-env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      # Løsningsforslaget (kun hos fasilitator) – brukes når bryteren i frontend er på
+      - ./fasilitator:/fasilitator:ro
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: pdf-frontend
+    environment:
+      - API_URL=http://api:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+    depends_on:
+      - api
+
+volumes:
+  opensearch-data:
+  postgres-data:
