@@ -6,7 +6,11 @@ import type { Row } from "./api/leaderboard/route";
 type Data = { open: boolean; teams: Row[]; solution: Row[] };
 
 const fmt = (x: number) => x.toFixed(3);
-const time = (iso: string) => new Date(iso).toLocaleTimeString("no", { hour: "2-digit", minute: "2-digit" });
+const time = (iso: string) =>
+  new Date(iso).toLocaleTimeString("no", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 const MEDALS = ["🥇", "🥈", "🥉"];
 
 export default function Leaderboard() {
@@ -43,14 +47,19 @@ export default function Leaderboard() {
         <p className="muted">
           Skjult testsett · rangert på beste nDCG@10 per lag
           {data && (
-            <span className={data.open ? "pill open" : "pill"}>{data.open ? "Åpent for innsending" : "Stengt"}</span>
+            <span className={data.open ? "pill open" : "pill"}>
+              {data.open ? "Åpent for innsending" : "Stengt"}
+            </span>
           )}
           {error && <span className="pill warn">Mister kontakt …</span>}
         </p>
       </header>
 
       {data && data.teams.length === 0 && data.solution.length === 0 && (
-        <p className="empty">Ingen innsendinger ennå. Trykk «Send til leaderboard 🏆» i fanen Evaluering.</p>
+        <p className="empty">
+          Ingen innsendinger enda. Trykk «Send til leaderboard 🏆» i fanen
+          Evaluering.
+        </p>
       )}
 
       {data && (data.teams.length > 0 || data.solution.length > 0) && (
@@ -83,7 +92,9 @@ export default function Leaderboard() {
             {data.solution.map((r) => (
               <tr key={`solution:${r.team}`} className="solution">
                 <td className="rank">🎓</td>
-                <td className="team">{r.team} <span className="muted">(løsningsforslag)</span></td>
+                <td className="team">
+                  {r.team} <span className="muted">(løsningsforslag)</span>
+                </td>
                 <td className="num main">{fmt(r.summary["ndcg@10"])}</td>
                 <td className="num">{fmt(r.summary["mrr@10"])}</td>
                 <td className="num">{fmt(r.summary["recall@5"])}</td>

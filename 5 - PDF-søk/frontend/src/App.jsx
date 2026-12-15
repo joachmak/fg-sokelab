@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { api } from "./api.js";
-import SearchPage from "./pages/SearchPage.jsx";
+import SearchPage, { ErrorBox } from "./pages/SearchPage.jsx";
 import DocumentsPage from "./pages/DocumentsPage.jsx";
 import EvalPage from "./pages/EvalPage.jsx";
 import InsightPage from "./pages/InsightPage.jsx";
 import ThemeToggle from "./components/ThemeToggle.jsx";
+import TeamGate from "./components/TeamGate.jsx";
 
 const TABS = [
   { id: "search", label: "Søk", component: SearchPage },
@@ -47,12 +48,41 @@ export default function App() {
     setModeState(await api.setMode(next));
   }
 
+  // Gruppenavnet må settes før appen kan brukes (det lagres på disk i backend/ og kan ikke endres her)
+  const [team, setTeam] = useState(undefined); // undefined = laster, null = ikke satt
+  const [teamError, setTeamError] = useState(null);
+  const [leaderboardUrl, setLeaderboardUrl] = useState(null);
+
+  useEffect(() => {
+    api
+      .team()
+      .then((body) => {
+        setTeam(body.team);
+        setLeaderboardUrl(body.leaderboard_url);
+      })
+      .catch((err) => setTeamError(err));
+  }, []);
+
+  if (team === undefined) {
+    return (
+      <div className="app">
+        {teamError ? <ErrorBox error={teamError} /> : <p className="muted">Laster …</p>}
+      </div>
+    );
+  }
+  if (team === null) {
+    return <TeamGate onSaved={setTeam} />;
+  }
+
   return (
     <div className="app">
       <header className="header">
         <h1>
           Søkelab <span className="muted">· PDF-søk</span>
         </h1>
+        <span className="team-badge" title="Gruppenavnet brukes på leaderboardet">
+          👥 {team}
+        </span>
         <div className="header-right">
           <nav className="tabs">
             {TABS.map((t) => (
@@ -65,6 +95,11 @@ export default function App() {
               </button>
             ))}
           </nav>
+          {leaderboardUrl && (
+            <a className="leaderboard-link" href={leaderboardUrl} target="_blank" rel="noreferrer">
+              🏆 Leaderboard ↗
+            </a>
+          )}
           <ThemeToggle />
         </div>
       </header>
@@ -79,7 +114,7 @@ export default function App() {
         </div>
       )}
       <main>
-        <Page mode={mode} onModeChange={setMode} />
+        <Page mode={mode} onModeChange={setMode} team={team} />
       </main>
     </div>
   );

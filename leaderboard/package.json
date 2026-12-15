@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:mock": "MOCK_DATA=1 next dev",
     "build": "next build",
     "start": "next start"
   },

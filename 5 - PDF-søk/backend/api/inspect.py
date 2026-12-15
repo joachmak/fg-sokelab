@@ -260,6 +260,6 @@ def solution_details():
             "pages": agg["pages"]["value"],
             "ocr_pages": agg["ocr"]["pages"]["value"],
         }
-    except Exception:  # noqa: BLE001 – indeksen er kanskje ikke bygget ennå
+    except Exception:  # noqa: BLE001 – indeksen er kanskje ikke bygget enda
         details["index"] = None
     return details

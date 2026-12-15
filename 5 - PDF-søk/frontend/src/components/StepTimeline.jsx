@@ -241,10 +241,13 @@ function ErrorDetails({ error }) {
     );
   }
   return (
-    <div className="error">
-      <strong>{error.type}: {error.message}</strong>
-      {error.traceback && <pre>{error.traceback}</pre>}
-    </div>
+    <>
+      {error.hint && <div className="notice">💡 {error.hint}</div>}
+      <div className="error">
+        <strong>{error.type}: {error.message}</strong>
+        {error.traceback && <pre>{error.traceback}</pre>}
+      </div>
+    </>
   );
 }
 

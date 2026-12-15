@@ -208,7 +208,7 @@ function nodeStatus(id, overview) {
         lines: ["alt er synket"],
         tip: {
           title: "Indekserer – alt er synket",
-          text: [c.total ? "Alle PDF-ene i Postgres er indeksert." : "Ingen PDF-er er lastet opp ennå.", note],
+          text: [c.total ? "Alle PDF-ene i Postgres er indeksert." : "Ingen PDF-er er lastet opp enda.", note],
         },
       };
     }
@@ -244,7 +244,7 @@ function healthTip(os) {
       text: [
         os.indices.length
           ? "Alle shards i indeksene – både primærer og replikaer – er tildelt en node. Alt er i orden."
-          : "Ingen indekser ennå, så det er ingenting som mangler. setup_index() lager indeksen.",
+          : "Ingen indekser enda, så det er ingenting som mangler. setup_index() lager indeksen.",
       ],
       meta: shards,
     };

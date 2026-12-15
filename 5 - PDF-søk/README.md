@@ -112,6 +112,8 @@ Resten er ferdig, men les gjerne koden:
 - Feil fra `search()` vises i frontend, og fullstendig i `docker compose logs -f api`.
 - Se hva som faktisk ligger i indeksen med Dev Tools i Dashboards: `GET iir/_search`
 - Begynne helt på nytt: `docker compose down -v`
+- Gruppenavnet settes første gang dere åpner nettsiden, og lagres i `backend/gruppenavn.txt` (ikke i Docker-volumene,
+  så det overlever restart og `down -v`). Det kan ikke endres fra appen – slett fila hvis det må endres.
 
 ## For fasilitator
 

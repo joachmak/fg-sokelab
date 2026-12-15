@@ -46,9 +46,11 @@ def sync_once(client, warned: set[str]) -> None:
     for doc in pending:
         log(f"Indekserer {doc['filename']} (id={doc['id']}) ...")
         started = time.time()
+        db.mark_indexing(doc["id"])
         try:
             pipeline.process_pdf(client, doc["filename"], db.get_content(doc["id"]))
         except NotImplementedError as e:
+            db.unmark_indexing(doc["id"])
             if "process_pdf" not in warned:
                 log(f"⚠️  {e}")
                 warned.add("process_pdf")
@@ -87,6 +89,7 @@ def sync_solution(client) -> None:
             return
         log(f"[løsning] Indekserer {doc['filename']} (id={doc['id']}) ...")
         started = time.time()
+        db.mark_indexing(doc["id"], solution=True)
         try:
             pipeline_module.process_pdf(client, doc["filename"], db.get_content(doc["id"]))
         except Exception:
@@ -102,6 +105,9 @@ def main() -> None:
     client = create_client()
     wait_for_opensearch(client)
     db.ensure_schema()
+    # Workeren startes på nytt når en .py-fil lagres – en indeksering som pågikk da, ble avbrutt
+    db.mark_indexing(None)
+    db.mark_indexing(None, solution=True)
     log(f"Klar. Sjekker etter nye PDF-er hvert {POLL_INTERVAL_SECONDS}. sekund.")
     warned: set[str] = set()
     while True:

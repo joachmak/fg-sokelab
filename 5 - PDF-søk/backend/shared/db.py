@@ -19,7 +19,8 @@ def list_documents() -> list[dict]:
         return conn.execute(
             """
             SELECT id, filename, octet_length(content) AS size_bytes,
-                   uploaded_at, indexed_at, index_error
+                   uploaded_at, indexed_at, index_error, indexing_started_at,
+                   solution_indexed_at, solution_error, solution_indexing_started_at
             FROM documents ORDER BY id
             """
         ).fetchall()
@@ -72,7 +73,7 @@ def get_content(doc_id: int) -> bytes:
 def mark_indexed(doc_id: int) -> None:
     with connect() as conn:
         conn.execute(
-            "UPDATE documents SET indexed_at = now(), index_error = NULL WHERE id = %s",
+            "UPDATE documents SET indexed_at = now(), index_error = NULL, indexing_started_at = NULL WHERE id = %s",
             (doc_id,),
         )
 
@@ -80,14 +81,33 @@ def mark_indexed(doc_id: int) -> None:
 def mark_failed(doc_id: int, error: str) -> None:
     with connect() as conn:
         conn.execute(
-            "UPDATE documents SET index_error = %s WHERE id = %s", (error, doc_id)
+            "UPDATE documents SET index_error = %s, indexing_started_at = NULL WHERE id = %s", (error, doc_id)
         )
 
 
 def request_reindex() -> None:
     """Markerer alle dokumenter som ikke-indeksert, så workeren tar dem på nytt."""
     with connect() as conn:
-        conn.execute("UPDATE documents SET indexed_at = NULL, index_error = NULL")
+        conn.execute("UPDATE documents SET indexed_at = NULL, index_error = NULL, indexing_started_at = NULL")
+
+
+def mark_indexing(doc_id: int | None, solution: bool = False) -> None:
+    """Markerer at indekseringen av et dokument er i gang (vises som spinner i frontend).
+
+    doc_id=None nullstiller markeringen, f.eks. hvis workeren ble avbrutt midt i en indeksering.
+    """
+    column = "solution_indexing_started_at" if solution else "indexing_started_at"
+    with connect() as conn:
+        if doc_id is None:
+            conn.execute(f"UPDATE documents SET {column} = NULL")
+        else:
+            conn.execute(f"UPDATE documents SET {column} = now() WHERE id = %s", (doc_id,))
+
+
+def unmark_indexing(doc_id: int, solution: bool = False) -> None:
+    column = "solution_indexing_started_at" if solution else "indexing_started_at"
+    with connect() as conn:
+        conn.execute(f"UPDATE documents SET {column} = NULL WHERE id = %s", (doc_id,))
 
 
 # ---------------------------------------------------------------------------
@@ -104,7 +124,9 @@ def ensure_schema() -> None:
             """
             ALTER TABLE documents
                 ADD COLUMN IF NOT EXISTS solution_indexed_at TIMESTAMPTZ,
-                ADD COLUMN IF NOT EXISTS solution_error TEXT
+                ADD COLUMN IF NOT EXISTS solution_error TEXT,
+                ADD COLUMN IF NOT EXISTS indexing_started_at TIMESTAMPTZ,
+                ADD COLUMN IF NOT EXISTS solution_indexing_started_at TIMESTAMPTZ
             """
         )
 
@@ -153,16 +175,23 @@ def solution_counts() -> dict:
 def mark_solution_indexed(doc_id: int) -> None:
     with connect() as conn:
         conn.execute(
-            "UPDATE documents SET solution_indexed_at = now(), solution_error = NULL WHERE id = %s",
+            "UPDATE documents SET solution_indexed_at = now(), solution_error = NULL,"
+            " solution_indexing_started_at = NULL WHERE id = %s",
             (doc_id,),
         )
 
 
 def mark_solution_failed(doc_id: int, error: str) -> None:
     with connect() as conn:
-        conn.execute("UPDATE documents SET solution_error = %s WHERE id = %s", (error, doc_id))
+        conn.execute(
+            "UPDATE documents SET solution_error = %s, solution_indexing_started_at = NULL WHERE id = %s",
+            (error, doc_id),
+        )
 
 
 def reset_solution_index() -> None:
     with connect() as conn:
-        conn.execute("UPDATE documents SET solution_indexed_at = NULL, solution_error = NULL")
+        conn.execute(
+            "UPDATE documents SET solution_indexed_at = NULL, solution_error = NULL,"
+            " solution_indexing_started_at = NULL"
+        )
