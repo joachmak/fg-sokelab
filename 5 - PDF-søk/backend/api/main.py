@@ -8,6 +8,7 @@ Endepunkter:
     GET  /api/pages/{filename}/{page}.png – bilde av en side, til visning i frontend
     GET  /api/eval/dev                   – kjør evaluering mot dev-settet
     POST /api/eval                       – kjør evaluering mot en opplastet fasit
+    /api/inspect/...                     – siden «Under panseret» (se inspect.py)
 
 Dere trenger ikke å endre denne filen – søkelogikken hører hjemme i search.py.
 """
@@ -24,6 +25,7 @@ from fastapi.responses import Response
 
 from api import search as search_module
 from api.evaluation import run_evaluation
+from api.inspect import router as inspect_router
 from shared import db
 from shared.opensearch import create_client
 
@@ -31,6 +33,7 @@ DEV_QRELS_PATH = Path(__file__).parent.parent / "data" / "dev-qrels.json"
 
 app = FastAPI(title="Søkelab – PDF-søk")
 client = create_client()
+app.include_router(inspect_router)
 
 
 def run_search(query: str, k: int) -> list[dict]:

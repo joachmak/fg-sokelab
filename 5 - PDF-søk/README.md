@@ -18,6 +18,7 @@ docker compose up --build    # første bygg tar en stund – gjør det gjerne f�
 | Tjeneste | URL |
 |---|---|
 | Frontend (søk, opplasting, evaluering) | http://localhost:5173 |
+| 🔬 Under panseret – følg et søk gjennom systemet | http://localhost:5173/#insight |
 | Søke-API (FastAPI, med Swagger på `/docs`) | http://localhost:8000/docs |
 | OpenSearch Dashboards (Dev Tools) | http://localhost:5601 |
 | OpenSearch | http://localhost:9200 |
@@ -48,6 +49,19 @@ docker compose up --build    # første bygg tar en stund – gjør det gjerne f�
 3. Frontend sender søk til **søke-API-et**, som kaller `search()`.
 4. **Evalueringen** kjører en rekke spørsmål gjennom `search()` og sammenligner med en fasit.
 
+## 🔬 Under panseret
+
+Fanen **Under panseret** i frontend gir oversikt over hele tjenesten. Skriv en spørring, og se den gå gjennom
+arkitekturen steg for steg:
+
+- hvilke OpenSearch-kall `search()` gjør – med query-JSON-en som sendes og responsen som kommer tilbake,
+- hvilke modeller som kalles (og hvor lang tid det tar å laste dem første gang),
+- hvor lang tid hvert steg tar, og hva `search()` til slutt returnerer,
+- hva som ligger i Postgres og i søkeindeksen (mapping og dokumenter).
+
+Sporingen skjer automatisk i den ferdige koden (`shared/tracing.py`) – dere trenger ikke endre noe. Vil dere måle et
+eget steg, kan dere bruke `with span("navn"):` fra `shared.tracing`.
+
 ## Hva dere skal endre
 
 Alt er koblet sammen og kjører, men søkelogikken mangler. Dere trenger bare å endre to filer:
@@ -64,7 +78,8 @@ Resten er ferdig, men les gjerne koden:
 | `backend/indexer/worker.py` | Synk-løkken som poller Postgres |
 | `backend/api/main.py` | API-endepunktene |
 | `backend/api/evaluation.py` | Utregning av nDCG@10, MRR@10 og Recall@k |
-| `backend/shared/` | Konfig, databasetilgang, OpenSearch-klient og modell-lasting |
+| `backend/api/inspect.py` | Endepunktene bak «Under panseret» |
+| `backend/shared/` | Konfig, databasetilgang, OpenSearch-klient, modell-lasting og sporing |
 | `backend/data/dev-qrels.json` | Fasiten for dev-settet |
 | `frontend/` | React-appen |
 

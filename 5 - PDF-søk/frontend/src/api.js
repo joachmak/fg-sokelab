@@ -33,6 +33,17 @@ export const api = {
     form.append("file", file);
     return request("/api/eval", { method: "POST", body: form });
   },
+  inspect: {
+    traceUrl: (q, k = 10) => `/api/inspect/trace?q=${encodeURIComponent(q)}&k=${k}`,
+    trace: (q, k = 10) => request(api.inspect.traceUrl(q, k), { method: "POST" }),
+    overview: () => request("/api/inspect/overview"),
+    docs: (index, params = {}) => {
+      const qs = new URLSearchParams(
+        Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ""),
+      );
+      return request(`/api/inspect/indices/${encodeURIComponent(index)}/docs?${qs}`);
+    },
+  },
   pageImageUrl: (filename, page, dpi = 50) =>
     `/api/pages/${encodeURIComponent(filename)}/${page}.png?dpi=${dpi}`,
 };

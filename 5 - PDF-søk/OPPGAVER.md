@@ -50,6 +50,7 @@ Oppgavene er bevisst åpne. Under hver oppgave finnes hint i lag – bruk så ma
 1. Last opp `iir.pdf` i fanen **Dokumenter**.
 2. Følg PDF-en gjennom systemet. Se på loggen med `docker compose logs -f indexer`.
 3. Kjør dev-settet i fanen **Evaluering**.
+4. Åpne fanen **🔬 Under panseret**, klikk deg rundt i diagrammet og kjør en spørring. Hvor stopper den?
 
 **Spørsmål:**
 
@@ -57,6 +58,9 @@ Oppgavene er bevisst åpne. Under hver oppgave finnes hint i lag – bruk så ma
 - Hva skjer i loggen? Hvorfor blir dokumentet stående som «Venter på indeksering»?
 - Åpne `backend/data/dev-qrels.json`. Hva betyr tallene under `relevant`?
 - Hva måler nDCG@10, MRR@10 og Recall@5? Hvorfor er nDCG en bedre hovedscore enn Recall for oss?
+
+> 💡 Bruk **Under panseret** gjennom hele møtet: der ser dere nøyaktig hvilke kall `search()` gjør mot OpenSearch,
+> hva som ligger i indeksen, og hvor tiden går.
 
 <details>
 <summary>💭 Hint 1</summary>
@@ -93,7 +97,7 @@ Søke-API-et må kunne si **hvilken fil** og **hvilken side** et treff kommer fr
 **Spørsmål:**
 
 - Hvilket bibliotek valgte dere, og hvorfor?
-- Se på teksten dere fikk ut (f.eks. i Dev Tools). Hva er rart med den? Hva vil skape problemer for søket?
+- Se på teksten dere fikk ut (f.eks. nederst i **Under panseret**, eller i Dev Tools). Hva er rart med den? Hva vil skape problemer for søket?
 - Hvilke sider i boka er det lite vits i å søke i?
 
 <details>
@@ -298,6 +302,8 @@ Dere velger selv hvor embeddingene lages:
 - Hvorfor valgte dere A eller B? Hva er fordelene og ulempene med hver?
 - Hvilken modell valgte dere? Hvorfor må modellen være den samme ved indeksering og søk?
 - Hvilke spørsmål ble bedre med vektorsøk? Ble noen *dårligere*?
+- Kjør et søk i **Under panseret**. Hvor lang tid tar embeddingen av spørringen, sammenlignet med selve kNN-søket?
+  Hvorfor tar det første søket etter en kodeendring så mye lenger tid?
 
 <details>
 <summary>💭 Hint 1</summary>

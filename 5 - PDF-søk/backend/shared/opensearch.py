@@ -5,10 +5,13 @@ import time
 from opensearchpy import OpenSearch
 
 from shared.config import OPENSEARCH_URL
+from shared.tracing import TracingTransport
 
 
 def create_client() -> OpenSearch:
-    return OpenSearch(hosts=[OPENSEARCH_URL], timeout=120)
+    # TracingTransport logger kallene når et søk kjøres fra «Under panseret».
+    # Ellers oppfører klienten seg helt som en vanlig opensearch-py-klient.
+    return OpenSearch(hosts=[OPENSEARCH_URL], timeout=120, transport_class=TracingTransport)
 
 
 def wait_for_opensearch(client: OpenSearch) -> None:
