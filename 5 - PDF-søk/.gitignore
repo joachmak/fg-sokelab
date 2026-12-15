@@ -3,3 +3,4 @@ node_modules/
 __pycache__/
 # Skjult testsett – deles først på slutten av møtet
 fasilitator/
+gruppenavn.txt

@@ -6,7 +6,10 @@ export const dynamic = "force-dynamic";
 // Bare spørsmålene – aldri `relevant`.
 export async function GET() {
   if (!(await isOpen())) {
-    return NextResponse.json({ detail: "Testsettet er ikke åpnet ennå" }, { status: 403 });
+    return NextResponse.json(
+      { detail: "Testsettet er ikke åpnet enda" },
+      { status: 403 },
+    );
   }
   const qrels = loadQrels();
   return NextResponse.json({

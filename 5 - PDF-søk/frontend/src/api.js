@@ -33,9 +33,11 @@ export const api = {
     form.append("file", file);
     return request("/api/eval", { method: "POST", body: form });
   },
-  submit: (team) =>
-    request("/api/submit", {
-      method: "POST",
+  submit: () => request("/api/submit", { method: "POST" }),
+  team: () => request("/api/team"),
+  setTeam: (team) =>
+    request("/api/team", {
+      method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ team }),
     }),

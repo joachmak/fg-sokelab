@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const bad = (detail: string, status = 400) => NextResponse.json({ detail }, { status });
 
 export async function POST(req: Request) {
-  if (!(await isOpen())) return bad("Testsettet er ikke åpnet ennå", 403);
+  if (!(await isOpen())) return bad("Testsettet er ikke åpnet enda", 403);
 
   let body: { team?: unknown; mode?: unknown; results?: unknown };
   try {

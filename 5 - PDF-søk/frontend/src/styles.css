@@ -1518,3 +1518,45 @@ pre.code.source {
   stroke: var(--bg);
   stroke-width: 4px;
 }
+
+/* Gruppenavn: dialogen ved oppstart og merket i headeren */
+.team-gate {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.team-gate-card {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.team-gate-card h2,
+.team-gate-card p {
+  margin: 0;
+}
+
+.team-badge {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.team-label {
+  align-self: center;
+}
+
+.submit-toolbar {
+  margin-top: 20px;
+}

@@ -8,6 +8,7 @@ Endepunkter:
     GET  /api/pages/{filename}/{page}.png – bilde av en side, til visning i frontend
     GET  /api/eval/dev                   – kjør evaluering mot dev-settet
     POST /api/eval                       – kjør evaluering mot en opplastet fasit
+    GET  /api/team, PUT /api/team        – gruppenavnet (settes én gang, lagres i backend/gruppenavn.txt)
     POST /api/submit                     – kjør det skjulte testsettet og send til leaderboardet
     GET  /api/mode, PUT /api/mode        – bryteren deres kode ⇄ løsningsforslaget (fasilitator)
     /api/inspect/...                     – siden «Under panseret» (se inspect.py)
@@ -36,6 +37,8 @@ from sokemotor import sok as search_module
 
 DEV_QRELS_PATH = Path(__file__).parent.parent / "data" / "dev-qrels.json"
 LEADERBOARD_URL = os.getenv("LEADERBOARD_URL", "").rstrip("/")
+# Ligger i bind-mountet backend/-mappe (ikke et Docker-volum), så navnet overlever restart og `down -v`.
+TEAM_PATH = Path(__file__).parent.parent / "gruppenavn.txt"
 
 app = FastAPI(title="Søkelab – PDF-søk")
 client = create_client()
@@ -188,15 +191,39 @@ def leaderboard_request(path: str, payload: dict | None = None) -> dict:
         raise HTTPException(502, f"Får ikke kontakt med leaderboardet ({LEADERBOARD_URL}): {e.reason}")
 
 
+def read_team() -> str | None:
+    try:
+        return TEAM_PATH.read_text(encoding="utf-8").strip() or None
+    except FileNotFoundError:
+        return None
+
+
+@app.get("/api/team")
+def get_team():
+    return {"team": read_team()}
+
+
+@app.put("/api/team")
+def put_team(team: str = Body(..., embed=True)):
+    """Sett gruppenavnet. Det kan bare settes én gang – slett backend/gruppenavn.txt for å endre det."""
+    team = team.strip()
+    if not 1 <= len(team) <= 40:
+        raise HTTPException(400, "Gruppenavnet må være mellom 1 og 40 tegn")
+    if read_team() is not None:
+        raise HTTPException(409, f"Gruppenavnet er allerede satt til «{read_team()}» og kan ikke endres")
+    TEAM_PATH.write_text(team + "\n", encoding="utf-8")
+    return {"team": team}
+
+
 @app.post("/api/submit")
-def submit(team: str = Body(..., embed=True)):
+def submit():
     """Hent spørsmålene i det skjulte testsettet, kjør søket og la leaderboardet regne ut scoren.
 
     Fasiten forlater aldri leaderboardet – vi sender bare sidene søket returnerte.
     """
-    team = team.strip()
-    if not 1 <= len(team) <= 40:
-        raise HTTPException(400, "Lagnavnet må være mellom 1 og 40 tegn")
+    team = read_team()
+    if team is None:
+        raise HTTPException(400, "Gruppenavnet er ikke satt – last inn siden på nytt for å sette det")
     testset = leaderboard_request("/api/testset")
     mode = mode_status()["mode"]
 

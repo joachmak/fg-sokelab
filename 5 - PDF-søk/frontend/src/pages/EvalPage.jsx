@@ -10,24 +10,6 @@ const METRICS = [
 ];
 
 const HISTORY_KEY = "sokelab-eval-history";
-const TEAM_KEY = "sokelab-team";
-
-function loadTeam() {
-  try {
-    return localStorage.getItem(TEAM_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-function saveTeam(team) {
-  try {
-    localStorage.setItem(TEAM_KEY, team);
-  } catch {
-    // ikke så farlig
-  }
-}
-
 function loadHistory() {
   try {
     return JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
@@ -52,7 +34,7 @@ const SOLUTION_PREFIX = "🎓 [løsning] ";
 const entryMode = (h) => h.mode || (h.label?.startsWith(SOLUTION_PREFIX) ? "solution" : "participant");
 const entryLabel = (h) => (h.label?.startsWith(SOLUTION_PREFIX) ? h.label.slice(SOLUTION_PREFIX.length) : h.label);
 
-export default function EvalPage({ mode }) {
+export default function EvalPage({ mode, team }) {
   const currentMode = mode?.mode || "participant";
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -60,7 +42,6 @@ export default function EvalPage({ mode }) {
   const [label, setLabel] = useState("");
   const [history, setHistory] = useState(loadHistory);
   const visible = history.filter((h) => entryMode(h) === currentMode);
-  const [team, setTeam] = useState(loadTeam);
   const [submission, setSubmission] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -70,7 +51,7 @@ export default function EvalPage({ mode }) {
     setSubmitError(null);
     setSubmission(null);
     try {
-      setSubmission(await api.submit(team.trim()));
+      setSubmission(await api.submit());
     } catch (err) {
       setSubmitError(err);
     } finally {
@@ -107,12 +88,6 @@ export default function EvalPage({ mode }) {
     }
   }
 
-  function onFile(e) {
-    const file = e.target.files[0];
-    if (file) run(() => api.evalFile(file));
-    e.target.value = "";
-  }
-
   const notImplemented = result?.queries.find((q) => q.error)?.error;
 
   return (
@@ -127,24 +102,13 @@ export default function EvalPage({ mode }) {
         <button onClick={() => run(api.evalDev)} disabled={loading}>
           {loading ? "Evaluerer …" : "Kjør dev-settet"}
         </button>
-        <label className="button secondary">
-          Last inn testsett …
-          <input type="file" accept="application/json" hidden onChange={onFile} />
-        </label>
       </div>
 
-      <div className="toolbar">
-        <input
-          className="label-input"
-          value={team}
-          onChange={(e) => {
-            setTeam(e.target.value);
-            saveTeam(e.target.value);
-          }}
-          maxLength={40}
-          placeholder="Lagnavn"
-        />
-        <button onClick={submit} disabled={submitting || !team.trim()}>
+      <div className="toolbar submit-toolbar">
+        <span className="team-label">
+          Sendes inn som <strong>{team}</strong>
+        </span>
+        <button onClick={submit} disabled={submitting || !team}>
           {submitting ? "Sender …" : "Send til leaderboard 🏆"}
         </button>
       </div>
