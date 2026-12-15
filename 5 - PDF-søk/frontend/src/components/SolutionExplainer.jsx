@@ -91,7 +91,7 @@ function SolutionFlowFigure({ s, p, idx }) {
   return (
     <figure className="sf">
       <div className="sf-wrap">
-        <svg viewBox="0 0 1000 512" role="img" aria-label="Dataflyten i løsningsforslaget: indeksering og søk">
+        <svg viewBox="0 0 1000 582" role="img" aria-label="Dataflyten i løsningsforslaget: indeksering og søk">
           <defs>
             <marker id="sf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0 L10,5 L0,10 z" className="sf-arrowhead" />
@@ -106,7 +106,7 @@ function SolutionFlowFigure({ s, p, idx }) {
           <FEdge d="M102,137 L120,137" />
 
           <FNode x={120} y={34} w={300} kind="pdf" title="Bilder" sub="get_images() · ≥ 50×50 px · + figurtekst" />
-          <FEdge d="M420,59 L820,59" label="PIL-bilder" lx={620} ly={52} />
+          <FEdge d="M420,59 L820,59" label="PIL-bilder (ikke skannede sider)" lx={620} ly={52} />
           <FNode x={820} y={34} w={144} kind="model" title={`CLIP ${short(s.IMAGE_MODEL).replace("clip-", "")}`} sub={`bilde → ${imageDim} dim`} />
 
           <FNode x={120} y={112} w={130} kind="pdf" title="Tekst per side" sub="page.get_text()" />
@@ -117,48 +117,54 @@ function SolutionFlowFigure({ s, p, idx }) {
           <FEdge d="M610,137 L630,137" />
           <FNode x={630} y={112} w={170} kind="model" title={short(s.TEXT_MODEL)} sub={`tekst → ${textDim} dim`} />
 
+          {/* Skannede sider: lite tekst + bilde → OCR, og så videre til rensingen */}
+          <FEdge d="M185,162 L185,192" label={`< ${v(p.OCR_MIN_CHARS)} tegn?`} lx={191} ly={181} anchor="start" />
+          <FNode x={120} y={192} w={200} kind="model" title="OCR · Tesseract" sub={`get_textpage_ocr() · ${v(p.OCR_DPI)} dpi`} />
+          <FEdge d="M320,217 L345,217 L345,164" />
+
           {/* Indeksen */}
           <g className="sf-index">
-            <rect x="20" y="196" width="960" height="108" rx="12" />
-            <text x="36" y="217" className="sf-title">OpenSearch-indeks «{v(p.INDEX_NAME)}»</text>
+            <rect x="20" y="266" width="960" height="108" rx="12" />
+            <text x="36" y="287" className="sf-title">OpenSearch-indeks «{v(p.INDEX_NAME)}»</text>
             {idx && (
-              <text x="282" y="217" className="sf-sub">
+              <text x="282" y="287" className="sf-sub">
                 {fmtNumber(idx.types.text)} chunks · {fmtNumber(idx.types.image)} bilder · {fmtNumber(idx.pages)} sider
+                {idx.ocr_pages ? ` · ${fmtNumber(idx.ocr_pages)} med OCR` : ""}
               </text>
             )}
           </g>
-          <FNode x={36} y={235} w={384} h={52} kind="field" title="filename · page · type" sub="metadata – hvilken side treffet kommer fra (text | image)" />
-          <FNode x={440} y={235} w={170} h={52} kind="field" title="text" sub="english → invertert indeks" />
-          <FNode x={630} y={235} w={170} h={52} kind="field" title="text_vector" sub={`HNSW · ${textDim} dim`} />
-          <FNode x={820} y={235} w={144} h={52} kind="field" title="image_vector" sub={`HNSW · ${imageDim} dim`} />
+          <FNode x={36} y={305} w={384} h={52} kind="field" title="filename · page · type · ocr" sub="metadata – hvilken side treffet kommer fra (text | image)" />
+          <FNode x={440} y={305} w={170} h={52} kind="field" title="text" sub="english → invertert indeks" />
+          <FNode x={630} y={305} w={170} h={52} kind="field" title="text_vector" sub={`HNSW · ${textDim} dim`} />
+          <FNode x={820} y={305} w={144} h={52} kind="field" title="image_vector" sub={`HNSW · ${imageDim} dim`} />
 
           {/* Inn i indeksen (tegnes etter indeksboksen, så pilene ligger over den) */}
-          <FEdge d="M525,162 L525,233" label="teksten" lx={531} ly={184} anchor="start" />
-          <FEdge d="M715,162 L715,233" label="vektor" lx={721} ly={184} anchor="start" />
-          <FEdge d="M892,84 L892,233" label="vektor" lx={898} ly={184} anchor="start" />
+          <FEdge d="M525,162 L525,303" label="teksten" lx={531} ly={220} anchor="start" />
+          <FEdge d="M715,162 L715,303" label="vektor" lx={721} ly={220} anchor="start" />
+          <FEdge d="M892,84 L892,303" label="vektor" lx={898} ly={220} anchor="start" />
 
-          <text x="20" y="336" className="sf-lane">SØK · search()</text>
+          <text x="20" y="406" className="sf-lane">SØK · search()</text>
 
           {/* Spørringen går til tre søk samtidig */}
-          <FNode x={20} y={350} w={170} kind="query" title="Spørring" sub="fra frontend / eval" />
-          <FEdge d="M190,375 L430,375" label="samme spørring til alle tre" lx={310} ly={367} />
-          <rect x="430" y="342" width="545" height="66" rx="12" className="sf-group" />
-          <FNode x={440} y={350} w={170} kind="opensearch" title="BM25 (match)" sub="på text · type = text" />
-          <FNode x={630} y={350} w={170} kind="opensearch" title="bge + prefiks → kNN" sub="på text_vector" />
-          <FNode x={820} y={350} w={144} kind="opensearch" title="CLIP-tekst → kNN" sub="på image_vector" />
-          <FEdge d="M525,350 L525,287" both />
-          <FEdge d="M715,350 L715,287" both />
-          <FEdge d="M892,350 L892,287" both />
+          <FNode x={20} y={420} w={170} kind="query" title="Spørring" sub="fra frontend / eval" />
+          <FEdge d="M190,445 L430,445" label="samme spørring til alle tre" lx={310} ly={437} />
+          <rect x="430" y="412" width="545" height="66" rx="12" className="sf-group" />
+          <FNode x={440} y={420} w={170} kind="opensearch" title="BM25 (match)" sub="på text · type = text" />
+          <FNode x={630} y={420} w={170} kind="opensearch" title="bge + prefiks → kNN" sub="på text_vector" />
+          <FNode x={820} y={420} w={144} kind="opensearch" title="CLIP-tekst → kNN" sub="på image_vector" />
+          <FEdge d="M525,420 L525,357" both />
+          <FEdge d="M715,420 L715,357" both />
+          <FEdge d="M892,420 L892,357" both />
 
           {/* Tre rangerte lister → én side-liste */}
-          <FEdge d="M525,400 L525,444" label={`${cand} chunks`} lx={531} ly={428} anchor="start" />
-          <FEdge d="M715,400 L715,444" label={`${cand} chunks`} lx={721} ly={428} anchor="start" />
-          <FEdge d="M892,400 L892,444" label="10 bilder" lx={898} ly={428} anchor="start" />
-          <FNode x={440} y={444} w={524} kind="python" title="maxP – fra chunks til sider" sub="i hver liste teller bare sidens beste chunk" />
-          <FEdge d="M440,469 L410,469" />
-          <FNode x={230} y={444} w={180} kind="python" title="RRF" sub={`Σ vekt / (${v(s.RRF_K)} + plassering)`} />
-          <FEdge d="M230,469 L190,469" />
-          <FNode x={20} y={444} w={170} kind="result" title="Topp k sider" sub="tilbake til frontend" />
+          <FEdge d="M525,470 L525,514" label={`${cand} chunks`} lx={531} ly={498} anchor="start" />
+          <FEdge d="M715,470 L715,514" label={`${cand} chunks`} lx={721} ly={498} anchor="start" />
+          <FEdge d="M892,470 L892,514" label="10 bilder" lx={898} ly={498} anchor="start" />
+          <FNode x={440} y={514} w={524} kind="python" title="maxP – fra chunks til sider" sub="i hver liste teller bare sidens beste chunk" />
+          <FEdge d="M440,539 L410,539" />
+          <FNode x={230} y={514} w={180} kind="python" title="RRF" sub={`Σ vekt / (${v(s.RRF_K)} + plassering)`} />
+          <FEdge d="M230,539 L190,539" />
+          <FNode x={20} y={514} w={170} kind="result" title="Topp k sider" sub="tilbake til frontend" />
         </svg>
       </div>
       <figcaption className="small muted">
@@ -209,8 +215,9 @@ const SolutionExplainer = forwardRef(function SolutionExplainer({ onShowMapping 
       <h2>🎓 Slik virker løsningsforslaget</h2>
       <p>
         Løsningen er et <strong>hybridsøk</strong>: den kombinerer leksikalsk søk (BM25), semantisk søk (tekst-embeddings)
-        og multimodalt søk (bilde-embeddings), og slår rangeringene sammen med <strong>Reciprocal Rank Fusion</strong>. Den
-        får ca. 0,73 nDCG@10 på dev-settet. Koden ligger i <code>fasilitator/losning/</code>.
+        og multimodalt søk (bilde-embeddings), og slår rangeringene sammen med <strong>Reciprocal Rank Fusion</strong>.
+        Skannede sider uten tekstlag leses med <strong>OCR</strong> (Tesseract). Den
+        får ca. 0,72 nDCG@10 på dev-settet. Koden ligger i <code>fasilitator/losning/</code>.
       </p>
 
       <SolutionFlowFigure s={s} p={p} idx={idx} />
@@ -312,26 +319,34 @@ const SolutionExplainer = forwardRef(function SolutionExplainer({ onShowMapping 
               <code>pymupdf.open()</code> og <code>page.get_text()</code> for hver side. Sidenummeret (1-basert) følger med
               hele veien.
             </Step>
-            <Step no={2} kind="python" title="Rens teksten">
+            <Step no={2} kind="model" title="OCR på skannede sider">
+              <code>page_text()</code>: Har siden under {v(p.OCR_MIN_CHARS)} tegn tekst, men minst ett bilde, er den trolig
+              skannet. Da rendres den i {v(p.OCR_DPI)} dpi og leses med Tesseract via{" "}
+              <code>page.get_textpage_ocr()</code>. Bare disse sidene får OCR – det tar ca. 1 s per side, så hele boka ville
+              tatt 10–20 minutter. OCR-teksten kan ha feil (f.eks. blir <code>◮Figure</code> til <code>&gt; Figure</code>),
+              og chunkene får <code>ocr: true</code>.
+            </Step>
+            <Step no={3} kind="python" title="Rens teksten">
               <code>clean_page_text()</code>: NFKC-normalisering (<code>ﬁ</code> → <code>fi</code>), fjerner vannmerket og
               andre støylinjer, sidetall øverst på siden, slår sammen ord delt med bindestrek over linjeskift, og samler
               mellomrom.
             </Step>
-            <Step no={3} kind="python" title="Del opp i chunks">
+            <Step no={4} kind="python" title="Del opp i chunks">
               <code>chunk_words()</code>: vinduer på {v(p.CHUNK_WORDS)} ord med {v(p.CHUNK_OVERLAP)} ords overlapp
               (steg på {(p.CHUNK_WORDS ?? 0) - (p.CHUNK_OVERLAP ?? 0)}), så en setning på en grense havner helt i minst én
               chunk. Hver chunk blir ett dokument med <code>type: text</code>.
             </Step>
-            <Step no={4} kind="pdf" title="Hent ut bildene">
+            <Step no={5} kind="pdf" title="Hent ut bildene">
               <code>page.get_images()</code>; bilder under 50×50 piksler (ikoner o.l.) hoppes over, CMYK gjøres om til RGB.
               Som tekst får bildet figurtekstene på siden (linjer som starter med <code>◮Figure</code>/
-              <code>◮Table</code>). Hvert bilde blir ett dokument med <code>type: image</code>.
+              <code>◮Table</code>). Hvert bilde blir ett dokument med <code>type: image</code>. Skannede sider hoppes over:
+              der er «bildet» hele siden, og teksten er allerede med fra OCR.
             </Step>
-            <Step no={5} kind="model" title="Embeddings">
+            <Step no={6} kind="model" title="Embeddings">
               Alle chunks gjennom <code>{v(p.TEXT_MODEL)}</code> (batch 64), alle bilder gjennom{" "}
               <code>{v(p.IMAGE_MODEL)}</code> (batch 16). Dette er den tregeste delen – på CPU tar det et par minutter.
             </Step>
-            <Step no={6} kind="opensearch" title="Bulk-indeksering">
+            <Step no={7} kind="opensearch" title="Bulk-indeksering">
               <code>helpers.bulk()</code> sender dokumentene i bolker på 200, og <code>refresh</code> gjør dem søkbare med
               en gang.
             </Step>
@@ -350,9 +365,13 @@ const SolutionExplainer = forwardRef(function SolutionExplainer({ onShowMapping 
                 <div className="fact-label">Bilder</div>
                 <div className="fact-value">{fmtNumber(idx.types.image)}</div>
               </div>
+              <div className="fact">
+                <div className="fact-label">Sider med OCR</div>
+                <div className="fact-value">{fmtNumber(idx.ocr_pages ?? 0)}</div>
+              </div>
             </div>
           )}
-          <Source functions={data.pipeline.functions} names={["setup_index", "clean_page_text", "chunk_words", "process_pdf"]} />
+          <Source functions={data.pipeline.functions} names={["setup_index", "page_text", "clean_page_text", "chunk_words", "process_pdf"]} />
         </div>
       </div>
     </section>

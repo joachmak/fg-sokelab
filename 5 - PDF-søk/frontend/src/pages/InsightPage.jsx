@@ -32,7 +32,7 @@ const NODE_INFO = {
     file: "backend/sokemotor/sok.py",
   },
   models: {
-    text: "Embedding-modeller (sentence-transformers, CLIP) og cross-encodere. Brukes både ved indeksering (vektorer for dokumentene) og ved søk (vektor for spørringen). Samme modell må brukes begge steder!",
+    text: "Embedding-modeller (sentence-transformers, CLIP) og cross-encodere. Brukes både ved indeksering (vektorer for dokumentene) og ved søk (vektor for spørringen). Samme modell må brukes begge steder! I tillegg er OCR-programmet Tesseract installert, for skannede sider – det kalles via PyMuPDF (page.get_textpage_ocr()), ikke via shared/models.py.",
     file: "backend/shared/models.py",
   },
   opensearch: {

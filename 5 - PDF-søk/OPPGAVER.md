@@ -3,7 +3,8 @@
 ## Forutsetninger
 
 - [ ] Docker og Docker Compose er installert
-- [ ] Du har kjørt `./scripts/download-book.sh` og har `iir.pdf` i mappen
+- [ ] Du har kjørt `./scripts/download-book.sh` og har `iir.pdf` i mappen (har du lastet ned boka tidligere: kjør
+  skriptet på nytt – det gjør om noen av sidene, se Oppgave 3)
 - [ ] Du har kjørt `docker compose up --build` (gjerne **før møtet** – imaget er stort)
 - [ ] Frontend er tilgjengelig på http://localhost:5173
 - [ ] OpenSearch Dashboards (Dev Tools) er tilgjengelig på http://localhost:5601
@@ -233,7 +234,63 @@ def search(client, query, k=10):
 
 ---
 
-## Oppgave 3: Chunking og passage retrieval (15 min)
+## Oppgave 3: Skannede sider (15 min)
+
+Ikke alle PDF-er er pene. I vår utgave av boka er ett kapittel **skannet**: sidene er bare bilder, uten tekstlag. For
+en indeksering som bare henter ut tekst, finnes de ikke. Finn ut hvilke sider det gjelder, og gjør dem søkbare.
+
+**Spørsmål:**
+
+- Hvordan kan koden oppdage at en side er skannet, uten at noen ser på den?
+- Hvilke spørsmål i dev-settet ble bedre?
+- Se på OCR-teksten. Hva slags feil gjør den? Hva betyr de for BM25, og hva betyr de for vektorsøk?
+- Hvor lang tid tar OCR per side? Hva ville det kostet å kjøre OCR på hele boka?
+
+<details>
+<summary>💭 Hint 1</summary>
+
+- Sammenlign hvor mye tekst `get_text()` gir per side. Skrives det ut i loggen, ser dere fort et mønster.
+- En skannet side har gjerne lite eller ingen tekst, men ett stort bilde som dekker hele siden.
+- Sjekk evalueringen: hvilke spørsmål får 0, og hvilke sider står i fasiten for dem?
+- OCR-programmet [Tesseract](https://github.com/tesseract-ocr/tesseract) er installert i imaget.
+
+</details>
+
+<details>
+<summary>📚 Hint 2</summary>
+
+- PyMuPDF kan kalle Tesseract direkte:
+  `textpage = page.get_textpage_ocr(dpi=300, full=True, language="eng")`, og så `page.get_text(textpage=textpage)`.
+  [Dokumentasjon](https://pymupdf.readthedocs.io/en/latest/recipes-ocr.html)
+- `page.get_images()` gir bildene på en side.
+- OCR tar omtrent ett sekund per side. Kjør den bare der det trengs.
+
+</details>
+
+<details>
+<summary>✅ Løsningsforslag</summary>
+
+```python
+OCR_MIN_CHARS = 200  # mindre tekst enn dette + et bilde = trolig skannet
+
+
+def page_text(page):
+    """Teksten på en side, og om den kom fra OCR."""
+    raw = page.get_text()
+    if len(clean(raw)) >= OCR_MIN_CHARS or not page.get_images():
+        return raw, False
+    textpage = page.get_textpage_ocr(dpi=300, full=True, language="eng")
+    return page.get_text(textpage=textpage), True
+```
+
+Bruk `page_text(page)` i stedet for `page.get_text()` i `process_pdf()`. Legg gjerne `"ocr": True/False` på
+dokumentene, så kan dere se i indeksen (og i Dev Tools) hvilke sider som kom fra OCR.
+
+</details>
+
+---
+
+## Oppgave 4: Chunking og passage retrieval (15 min)
 
 En side i en lærebok kan handle om flere ting, og det viktigste avsnittet kan starte nederst på én side og fortsette
 på neste. Del opp teksten i mindre biter (chunks), men husk at evalueringen – og brukeren – vil ha **sider** tilbake.
@@ -296,7 +353,7 @@ body = {
 
 ---
 
-## Oppgave 4: Vektorsøk (20 min)
+## Oppgave 5: Vektorsøk (20 min)
 
 Mange spørsmål i dev-settet bruker andre ord enn boka. Legg til semantisk søk med embeddings.
 
@@ -395,7 +452,7 @@ body = {
 
 ---
 
-## Oppgave 5: Hybridsøk (15 min)
+## Oppgave 6: Hybridsøk (15 min)
 
 Sammenlign tabellen i evalueringen for BM25 og vektorsøk. Dere vil trolig se at de feiler på *forskjellige* spørsmål.
 
@@ -455,7 +512,7 @@ return rrf([bm25["hits"]["hits"], dense["hits"]["hits"]], k)
 
 ---
 
-## Oppgave 6: Figurer og multimodalt søk (15 min)
+## Oppgave 7: Figurer og multimodalt søk (15 min)
 
 Noen spørsmål i fasiten handler om figurer, f.eks. et skjermbilde eller et diagram. Boka har både rasterbilder og
 figurer tegnet som vektorgrafikk. Hvordan kan dere gjøre figurene søkbare?
@@ -477,7 +534,9 @@ Mulige veier:
 <details>
 <summary>💭 Hint 1</summary>
 
-- Bildetekstene i denne PDF-en starter med tegnet `◮`, f.eks. `◮Figure 9.1`.
+- Bildetekstene i denne PDF-en starter med tegnet `◮`, f.eks. `◮Figure 9.1`. På de skannede sidene finnes
+  figurtekstene bare i OCR-teksten, og der blir `◮` gjerne til `>`.
+- En skannet side er *ett stort bilde* av hele siden. Bør det til CLIP?
 - CLIP er trent på bilder fra nettet med tilhørende tekst – ikke på diagrammer med mye tekst i.
 - Vektorgrafikk (linjer og bokser tegnet av PDF-en) er ikke bilder, men teksten i dem kommer ofte med i `get_text()`.
 

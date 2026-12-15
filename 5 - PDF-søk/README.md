@@ -11,7 +11,8 @@ Vi bygger en søketjeneste for læreboka [*Introduction to Information Retrieval
 ## Kom i gang
 
 ```bash
-./scripts/download-book.sh   # laster ned iir.pdf (ligger ikke i repoet)
+./scripts/download-book.sh   # laster ned iir.pdf (ligger ikke i repoet) og gjør noen sider om til «skannede»
+                             # – bygger backend-imaget første gang, så det tar en stund
 docker compose up --build    # første bygg tar en stund – gjør det gjerne før møtet!
 ```
 
@@ -117,7 +118,11 @@ Resten er ferdig, men les gjerne koden:
 - Det skjulte testsettet ligger i `fasilitator/test-qrels.json`, som **ikke** sjekkes inn i git (se `.gitignore`).
   Del det på slutten av møtet.
 - Et komplett løsningsforslag (hybridsøk med RRF + CLIP) ligger i `fasilitator/losning/`. Kopier `indeksering.py`
-  og `sok.py` inn i `backend/sokemotor/` for å teste. Det scorer ~0.73 nDCG@10 på dev og ~0.79 på test.
+  og `sok.py` inn i `backend/sokemotor/` for å teste. Det scorer ~0.72 nDCG@10 på dev og ~0.77 på test
+  (uten OCR: ~0.61 og ~0.74).
+- `scripts/lag-skannet-pdf.py` (kjøres av `download-book.sh`) gjør kapittel 19, PDF-side 458–479, om til «skannede»
+  bilder uten tekstlag. Det rammer d05, d06 og d13 i dev og t07 og t08 i test, som alle får 0 uten OCR (Oppgave 3).
+  Skriptet er deterministisk, så alle får nøyaktig samme PDF.
 - Enklere: slå på bryteren **«Løsningsforslaget»** øverst i **Under panseret**. Da bruker hele appen (Søk, Evaluering
   og Under panseret) `fasilitator/losning/` i stedet for deltakernes kode, uten at noen filer kopieres. Løsningen
   indekserer til en egen indeks (`iir-losning`), så deltakernes indeks `iir` ikke blir rørt. Første gang bryteren slås

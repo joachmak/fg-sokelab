@@ -248,12 +248,17 @@ def solution_details():
     try:
         agg = client.search(
             index=solution.SOLUTION_INDEX,
-            body={"size": 0, "aggs": {"types": {"terms": {"field": "type"}}, "pages": {"cardinality": {"field": "page"}}}},
+            body={"size": 0, "aggs": {
+                "types": {"terms": {"field": "type"}},
+                "pages": {"cardinality": {"field": "page"}},
+                "ocr": {"filter": {"term": {"ocr": True}}, "aggs": {"pages": {"cardinality": {"field": "page"}}}},
+            }},
         )["aggregations"]
         details["index"] = {
             "name": solution.SOLUTION_INDEX,
             "types": {b["key"]: b["doc_count"] for b in agg["types"]["buckets"]},
             "pages": agg["pages"]["value"],
+            "ocr_pages": agg["ocr"]["pages"]["value"],
         }
     except Exception:  # noqa: BLE001 – indeksen er kanskje ikke bygget ennå
         details["index"] = None

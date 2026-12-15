@@ -35,7 +35,7 @@ const STATIC_LABELS = {
   "pg-worker": "poller",
   "worker-pipeline": "kaller",
   "pipeline-os": "indekserer",
-  "pipeline-models": "embeddings",
+  "pipeline-models": "embeddings · OCR",
 };
 
 const LEVEL_LABEL = { good: "OK", warn: "venter", bad: "feil", info: "løsning", neutral: "ved behov", unknown: "…" };
@@ -146,6 +146,7 @@ function nodeStatus(id, overview) {
           text: [
             "Modellene har ingen egen tjeneste. De lastes inn i minnet første gang koden bruker dem – én gang i API-et og én gang i indekseringen.",
             "Kjør et søk for å se hvor lang tid lasting og encoding tar.",
+            "OCR (Tesseract) er et eget program i imaget, som PyMuPDF kaller med page.get_textpage_ocr(). Det brukes bare ved indeksering, av skannede sider.",
           ],
         },
       };
