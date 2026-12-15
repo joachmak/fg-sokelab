@@ -36,4 +36,7 @@ cp .env.example .env.local   # fyll inn (TEST_QRELS_JSON kan godt være dev-qrel
 npm run dev
 ```
 
+Vil du bare se hvordan siden ser ut med mange lag? `npm run dev:mock` trenger verken Redis eller `.env.local`,
+og fyller leaderboardet med mock-innsendinger (`lib/mock.ts`). Alt ligger i minnet og forsvinner når serveren stoppes.
+
 Start labben med `LEADERBOARD_URL=http://host.docker.internal:3000 docker compose up -d api` for å peke mot den lokale.
