@@ -51,11 +51,15 @@ export default function App() {
   // Gruppenavnet må settes før appen kan brukes (det lagres på disk i backend/ og kan ikke endres her)
   const [team, setTeam] = useState(undefined); // undefined = laster, null = ikke satt
   const [teamError, setTeamError] = useState(null);
+  const [leaderboardUrl, setLeaderboardUrl] = useState(null);
 
   useEffect(() => {
     api
       .team()
-      .then((body) => setTeam(body.team))
+      .then((body) => {
+        setTeam(body.team);
+        setLeaderboardUrl(body.leaderboard_url);
+      })
       .catch((err) => setTeamError(err));
   }, []);
 
@@ -91,6 +95,11 @@ export default function App() {
               </button>
             ))}
           </nav>
+          {leaderboardUrl && (
+            <a className="leaderboard-link" href={leaderboardUrl} target="_blank" rel="noreferrer">
+              🏆 Leaderboard ↗
+            </a>
+          )}
           <ThemeToggle />
         </div>
       </header>

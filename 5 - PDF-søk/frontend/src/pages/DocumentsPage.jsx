@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 
-export default function DocumentsPage() {
+export default function DocumentsPage({ mode }) {
+  const solution = mode?.mode === "solution";
   const [docs, setDocs] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
@@ -81,7 +82,7 @@ export default function DocumentsPage() {
               <td>{(d.size_bytes / 1e6).toFixed(1)} MB</td>
               <td>{new Date(d.uploaded_at).toLocaleTimeString("no")}</td>
               <td>
-                <Status doc={d} />
+                <Status doc={d} solution={solution} />
               </td>
             </tr>
           ))}
@@ -98,19 +99,33 @@ export default function DocumentsPage() {
   );
 }
 
-function Status({ doc }) {
-  if (doc.index_error) {
+// Med løsningsforslaget aktivt vises statusen for løsningsforslagets indeks
+function Status({ doc, solution }) {
+  const error = solution ? doc.solution_error : doc.index_error;
+  const indexedAt = solution ? doc.solution_indexed_at : doc.indexed_at;
+  const startedAt = solution ? doc.solution_indexing_started_at : doc.indexing_started_at;
+
+  if (error) {
     return (
       <details>
         <summary className="badge bad">Feilet</summary>
-        <pre className="small">{doc.index_error}</pre>
+        <pre className="small">{error}</pre>
       </details>
     );
   }
-  if (doc.indexed_at) {
+  if (indexedAt) {
     return (
       <span className="badge good">
-        Indeksert {new Date(doc.indexed_at).toLocaleTimeString("no")}
+        {solution && "🎓 "}Indeksert {new Date(indexedAt).toLocaleTimeString("no")}
+      </span>
+    );
+  }
+  if (startedAt) {
+    const seconds = Math.max(0, Math.round((Date.now() - new Date(startedAt)) / 1000));
+    return (
+      <span className="badge indexing">
+        <span className="spinner" aria-hidden="true" />
+        Indekserer … {seconds} s
       </span>
     );
   }

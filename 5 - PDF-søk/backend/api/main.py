@@ -33,6 +33,7 @@ from api.evaluation import run_evaluation
 from api.inspect import router as inspect_router
 from shared import db, solution
 from shared.opensearch import create_client
+from shared.tracing import error_hint
 from sokemotor import sok as search_module
 
 DEV_QRELS_PATH = Path(__file__).parent.parent / "data" / "dev-qrels.json"
@@ -117,7 +118,9 @@ def search(q: str, k: int = 10):
         return {"query": q, "results": run_search(q, k)}
     except NotImplementedError as e:
         raise HTTPException(501, str(e))
-    except Exception:
+    except Exception as e:
+        if hint := error_hint(e):
+            raise HTTPException(409, hint)
         raise HTTPException(500, traceback.format_exc())
 
 
@@ -200,7 +203,8 @@ def read_team() -> str | None:
 
 @app.get("/api/team")
 def get_team():
-    return {"team": read_team()}
+    # Leaderboard-URL-en følger med, så frontend kan lenke til den
+    return {"team": read_team(), "leaderboard_url": LEADERBOARD_URL or None}
 
 
 @app.put("/api/team")

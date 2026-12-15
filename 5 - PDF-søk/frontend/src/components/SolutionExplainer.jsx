@@ -62,12 +62,13 @@ function ModelCard({ name, usedFor }) {
 
 // Figur: hvordan data flyter gjennom løsningsforslaget. Indekseringen fyller
 // feltene i indeksen ovenfra, søket spør de samme feltene nedenfra.
-function FNode({ x, y, w, h = 50, kind, title, sub }) {
+function FNode({ x, y, w, h = 50, kind, title, sub, sub2 }) {
   return (
     <g className={`sf-node kind-${kind}`}>
       <rect x={x} y={y} width={w} height={h} rx="9" />
       <text x={x + 10} y={y + 20} className="sf-title">{title}</text>
       {sub && <text x={x + 10} y={y + 37} className="sf-sub">{sub}</text>}
+      {sub2 && <text x={x + 10} y={y + 53} className="sf-sub">{sub2}</text>}
     </g>
   );
 }
@@ -91,7 +92,7 @@ function SolutionFlowFigure({ s, p, idx }) {
   return (
     <figure className="sf">
       <div className="sf-wrap">
-        <svg viewBox="0 0 1000 582" role="img" aria-label="Dataflyten i løsningsforslaget: indeksering og søk">
+        <svg viewBox="0 0 1000 598" role="img" aria-label="Dataflyten i løsningsforslaget: indeksering og søk">
           <defs>
             <marker id="sf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0 L10,5 L0,10 z" className="sf-arrowhead" />
@@ -160,10 +161,20 @@ function SolutionFlowFigure({ s, p, idx }) {
           <FEdge d="M525,470 L525,514" label={`${cand} chunks`} lx={531} ly={498} anchor="start" />
           <FEdge d="M715,470 L715,514" label={`${cand} chunks`} lx={721} ly={498} anchor="start" />
           <FEdge d="M892,470 L892,514" label="10 bilder" lx={898} ly={498} anchor="start" />
-          <FNode x={440} y={514} w={524} kind="python" title="maxP – fra chunks til sider" sub="i hver liste teller bare sidens beste chunk" />
-          <FEdge d="M440,539 L410,539" />
-          <FNode x={230} y={514} w={180} kind="python" title="RRF" sub={`Σ vekt / (${v(s.RRF_K)} + plassering)`} />
-          <FEdge d="M230,539 L190,539" />
+          <FNode
+            x={440}
+            y={514}
+            w={524}
+            h={66}
+            kind="python"
+            title="maxP – fra chunks til sider, i hver liste for seg"
+            sub="f.eks. sidene 117, 117, 42, 117, 88 → 117, 42, 88"
+            sub2="siden får plassen til sin beste chunk · poengene fra OpenSearch kastes"
+          />
+          <FEdge d="M440,539 L420,539" />
+          <text x="436" y="506" textAnchor="end" className="sf-label">3 rangerte sidelister</text>
+          <FNode x={220} y={514} w={200} kind="python" title="Reciprocal Rank Fusion" sub={`Σ vekt / (${v(s.RRF_K)} + plassering)`} />
+          <FEdge d="M220,539 L190,539" />
           <FNode x={20} y={514} w={170} kind="result" title="Topp k sider" sub="tilbake til frontend" />
         </svg>
       </div>
@@ -272,8 +283,11 @@ const SolutionExplainer = forwardRef(function SolutionExplainer({ onShowMapping 
               <code>knn</code> på <code>image_vector</code>, 10 nærmeste bilder. Finner figurer og skjermbilder.
             </Step>
             <Step no={6} kind="python" title="maxP: fra chunks til sider">
-              En side kan ha mange chunks. I hver av de tre rangeringene får hver side plasseringen til sin{" "}
-              <em>beste</em> chunk, og senere chunks fra samme side hoppes over. Da blir det ingen duplikater.
+              OpenSearch rangerer chunks, men vi vil ha sider – og en side kan ha mange chunks. I hver av de tre
+              rangeringene beholdes bare første (beste) chunk fra hver side; senere chunks fra samme side hoppes over.
+              Treff på sidene 117, 117, 42, 117, 88 blir altså 117, 42, 88, og side 42 rykker opp fra plass 3 til 2.
+              Ut kommer tre rangerte lister med unike sider. Poengene fra OpenSearch brukes ikke videre – RRF ser bare
+              på plasseringene.
             </Step>
             <Step no={7} kind="python" title="Reciprocal Rank Fusion">
               <div className="formula">

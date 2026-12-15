@@ -20,6 +20,7 @@ den ingenting.
 
 import contextvars
 import json
+import re
 import time
 import traceback
 from contextlib import contextmanager
@@ -69,9 +70,23 @@ class Trace:
                 "message": str(error),
                 "traceback": "".join(traceback.format_exception(error)),
             }
+            if hint := error_hint(error):
+                s["error"]["hint"] = hint
         s.update(extra)
         if self._stack and self._stack[-1] == s["id"]:
             self._stack.pop()
+
+
+def error_hint(error: BaseException) -> str | None:
+    """En forklaring på vanlige feil som ellers bare gir en lang traceback."""
+    match = re.search(r"no such index \[([^\]]+)\]", str(error))
+    if match:
+        return (
+            f"Indeksen «{match.group(1)}» finnes ikke enda. Den lages først når det finnes en PDF å indeksere. "
+            "Last opp PDF-en i fanen Dokumenter (etter «docker compose down -v» er også PDF-ene borte), "
+            "og vent til indekseringen er ferdig."
+        )
+    return None
 
 
 def current() -> Trace | None:
