@@ -33,6 +33,12 @@ export const api = {
     form.append("file", file);
     return request("/api/eval", { method: "POST", body: form });
   },
+  submit: (team) =>
+    request("/api/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ team }),
+    }),
   mode: () => request("/api/mode"),
   setMode: (mode) =>
     request("/api/mode", {

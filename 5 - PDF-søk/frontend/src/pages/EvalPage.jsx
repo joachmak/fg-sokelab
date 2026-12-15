@@ -10,6 +10,23 @@ const METRICS = [
 ];
 
 const HISTORY_KEY = "sokelab-eval-history";
+const TEAM_KEY = "sokelab-team";
+
+function loadTeam() {
+  try {
+    return localStorage.getItem(TEAM_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function saveTeam(team) {
+  try {
+    localStorage.setItem(TEAM_KEY, team);
+  } catch {
+    // ikke så farlig
+  }
+}
 
 function loadHistory() {
   try {
@@ -43,6 +60,23 @@ export default function EvalPage({ mode }) {
   const [label, setLabel] = useState("");
   const [history, setHistory] = useState(loadHistory);
   const visible = history.filter((h) => entryMode(h) === currentMode);
+  const [team, setTeam] = useState(loadTeam);
+  const [submission, setSubmission] = useState(null);
+  const [submitError, setSubmitError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit() {
+    setSubmitting(true);
+    setSubmitError(null);
+    setSubmission(null);
+    try {
+      setSubmission(await api.submit(team.trim()));
+    } catch (err) {
+      setSubmitError(err);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   // Et resultat fra den andre modusen skal ikke bli stående på skjermen
   useEffect(() => {
@@ -98,6 +132,33 @@ export default function EvalPage({ mode }) {
           <input type="file" accept="application/json" hidden onChange={onFile} />
         </label>
       </div>
+
+      <div className="toolbar">
+        <input
+          className="label-input"
+          value={team}
+          onChange={(e) => {
+            setTeam(e.target.value);
+            saveTeam(e.target.value);
+          }}
+          maxLength={40}
+          placeholder="Lagnavn"
+        />
+        <button onClick={submit} disabled={submitting || !team.trim()}>
+          {submitting ? "Sender …" : "Send til leaderboard 🏆"}
+        </button>
+      </div>
+      {submitError && <ErrorBox error={submitError} />}
+      {submission && (
+        <div className="notice">
+          🏆 «{submission.team}» fikk nDCG@10 <strong>{fmt(submission.summary["ndcg@10"])}</strong> på{" "}
+          {submission.name}
+          {submission.mode === "solution" && " (løsningsforslaget – telles ikke med)"}.{" "}
+          <a href={submission.leaderboard_url} target="_blank" rel="noreferrer">
+            Se leaderboardet
+          </a>
+        </div>
+      )}
 
       {error && <ErrorBox error={error} />}
       {notImplemented && <div className="notice">🚧 {notImplemented}</div>}
