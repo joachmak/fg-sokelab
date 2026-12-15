@@ -58,8 +58,11 @@ services:
       - DATABASE_URL=postgresql://sokelab:sokelab@postgres:5432/sokelab
       - POLL_INTERVAL_SECONDS=15
       - PYTHONUNBUFFERED=1
+      - SOLUTION_DIR=/fasilitator/losning
     volumes:
       - ./backend:/app
+      # Løsningsforslaget (kun hos fasilitator) – brukes når bryteren i frontend er på
+      - ./fasilitator:/fasilitator:ro
     depends_on:
       opensearch:
         condition: service_healthy
@@ -77,6 +80,8 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app
+      # Løsningsforslaget (kun hos fasilitator) – brukes når bryteren i frontend er på
+      - ./fasilitator:/fasilitator:ro
     depends_on:
       opensearch:
         condition: service_healthy

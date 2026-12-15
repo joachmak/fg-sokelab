@@ -15,7 +15,7 @@ import os
 import time
 import traceback
 
-from shared import db
+from shared import db, solution
 from shared.opensearch import create_client, wait_for_opensearch
 
 from indexer import pipeline
@@ -62,9 +62,46 @@ def sync_once(client, warned: set[str]) -> None:
         log(f"✅ {doc['filename']} indeksert på {time.time() - started:.1f} s")
 
 
+def sync_solution(client) -> None:
+    """Som sync_once, men for løsningsforslaget (bare når bryteren i frontend er på).
+
+    Løsningsforslaget indekserer til en egen indeks, og holder rede på hva som er
+    indeksert i egne kolonner, så deltakernes indeks aldri blir rørt.
+    """
+    if db.get_mode() != "solution" or not solution.available():
+        return
+    if db.solution_counts()["indexed"] and not client.indices.exists(index=solution.SOLUTION_INDEX):
+        log("[løsning] Indeksen mangler – bygger den på nytt")
+        db.reset_solution_index()
+    pending = db.solution_pending()
+    if not pending:
+        return
+
+    pipeline_module = solution.load("pipeline")
+    if db.solution_counts()["indexed"] == 0:
+        log(f"[løsning] Kjører setup_index() for indeksen «{solution.SOLUTION_INDEX}»")
+        pipeline_module.setup_index(client)
+
+    for doc in pending:
+        if db.get_mode() != "solution":
+            return
+        log(f"[løsning] Indekserer {doc['filename']} (id={doc['id']}) ...")
+        started = time.time()
+        try:
+            pipeline_module.process_pdf(client, doc["filename"], db.get_content(doc["id"]))
+        except Exception:
+            error = traceback.format_exc()
+            log(f"[løsning] ❌ Indeksering av {doc['filename']} feilet:\n{error}")
+            db.mark_solution_failed(doc["id"], error)
+            continue
+        db.mark_solution_indexed(doc["id"])
+        log(f"[løsning] ✅ {doc['filename']} indeksert på {time.time() - started:.1f} s")
+
+
 def main() -> None:
     client = create_client()
     wait_for_opensearch(client)
+    db.ensure_schema()
     log(f"Klar. Sjekker etter nye PDF-er hvert {POLL_INTERVAL_SECONDS}. sekund.")
     warned: set[str] = set()
     while True:
@@ -72,6 +109,10 @@ def main() -> None:
             sync_once(client, warned)
         except Exception:
             log(f"Uventet feil i synk-løkken:\n{traceback.format_exc()}")
+        try:
+            sync_solution(client)
+        except Exception:
+            log(f"[løsning] Uventet feil:\n{traceback.format_exc()}")
         time.sleep(POLL_INTERVAL_SECONDS)
 
 

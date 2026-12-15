@@ -109,3 +109,8 @@ Resten er ferdig, men les gjerne koden:
   Del det på slutten av møtet.
 - Et komplett løsningsforslag (hybridsøk med RRF + CLIP) ligger i `fasilitator/losning/`. Kopier filene inn i
   `backend/indexer/` og `backend/api/` for å teste. Det scorer ~0.73 nDCG@10 på dev og ~0.79 på test.
+- Enklere: slå på bryteren **«Løsningsforslaget»** øverst i **Under panseret**. Da bruker hele appen (Søk, Evaluering
+  og Under panseret) `fasilitator/losning/` i stedet for deltakernes kode, uten at noen filer kopieres. Løsningen
+  indekserer til en egen indeks (`iir-losning`), så deltakernes indeks `iir` ikke blir rørt. Første gang bryteren slås
+  på, bygger indekseringsmodulen indeksen (et par minutter); etter det er byttet umiddelbart. Mappen monteres inn i
+  containerne via `docker-compose.yml` – uten mappen er bryteren deaktivert.

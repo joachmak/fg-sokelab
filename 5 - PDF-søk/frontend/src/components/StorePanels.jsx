@@ -14,6 +14,12 @@ export const PostgresPanel = forwardRef(function PostgresPanel({ overview }, ref
         poller etter rader der <code>indexed_at IS NULL</code>, kaller <code>process_pdf()</code> og setter{" "}
         <code>indexed_at</code> når den er ferdig. Søket bruker <em>ikke</em> Postgres – bare OpenSearch.
       </p>
+      {overview?.mode?.mode === "solution" && (
+        <p className="small muted">
+          🎓 Løsningsforslaget holder rede på sin egen indeksering i kolonnene <code>solution_indexed_at</code> og{" "}
+          <code>solution_error</code> (ikke vist), så kolonnene under gjelder fortsatt deres kode.
+        </p>
+      )}
       {!pg && <p className="muted">Laster …</p>}
       {pg && !pg.ok && <div className="error">{pg.error}</div>}
       {pg?.ok && (

@@ -80,10 +80,18 @@ function StepDetails({ step, onOpenDoc }) {
     case "search":
       return (
         <>
-          <p>
-            <code>api/main.py</code> kaller <code>search(client, query, k)</code> i <code>api/search.py</code> – koden
-            dere skriver. Alt under dette steget skjer inne i funksjonen deres.
-          </p>
+          {step.solution ? (
+            <p>
+              <code>api/main.py</code> kaller <code>search(client, query, k)</code> i{" "}
+              <code>fasilitator/losning/search.py</code> – <strong>løsningsforslaget</strong>, fordi bryteren er slått
+              på. Alt under dette steget skjer inne i funksjonen.
+            </p>
+          ) : (
+            <p>
+              <code>api/main.py</code> kaller <code>search(client, query, k)</code> i <code>api/search.py</code> – koden
+              dere skriver. Alt under dette steget skjer inne i funksjonen deres.
+            </p>
+          )}
           <div className="facts">
             <Fact label="Total tid i search()" value={fmtMs(s.duration_ms)} />
             <Fact label="OpenSearch-kall" value={`${step.osCount} · ${fmtMs(step.osMs)}`} />

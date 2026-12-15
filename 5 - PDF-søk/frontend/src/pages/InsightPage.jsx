@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
 import FlowDiagram, { formatEdgeMs } from "../components/FlowDiagram.jsx";
 import StepTimeline from "../components/StepTimeline.jsx";
+import ModeSwitch from "../components/ModeSwitch.jsx";
+import SolutionExplainer from "../components/SolutionExplainer.jsx";
 import { OpenSearchPanel, PostgresPanel } from "../components/StorePanels.jsx";
 import { fmtMs } from "../components/format.js";
 
@@ -55,9 +57,24 @@ const NODE_INFO = {
   },
 };
 
+// Når løsningsforslaget er aktivt, beskriver boksene for koden løsningen
+const SOLUTION_NODE_INFO = {
+  search: {
+    text: "Løsningsforslaget: hybridsøk. Spørringen encodes med bge og CLIP, og det kjøres tre søk (BM25, kNN på tekst, kNN på bilder) som slås sammen per side med Reciprocal Rank Fusion.",
+    file: "fasilitator/losning/search.py",
+    scroll: "losning",
+  },
+  pipeline: {
+    text: "Løsningsforslaget: PDF-en leses side for side, teksten renses og deles i overlappende chunks, bildene hentes ut, og alt får embeddings før det bulk-indekseres.",
+    file: "fasilitator/losning/pipeline.py",
+    scroll: "losning",
+  },
+};
+
 function buildSteps(trace, clientMs, url) {
   const spans = trace.spans;
   const root = spans.find((s) => s.type === "search" && s.parent === null);
+  const solution = trace.mode === "solution";
   const children = spans.filter((s) => s !== root);
   const depthOf = (s) => {
     let d = 0;
@@ -92,7 +109,8 @@ function buildSteps(trace, clientMs, url) {
       node: "search",
       edge: "api-search",
       title: "main.py kaller search(client, query, k)",
-      subtitle: "api/search.py",
+      subtitle: solution ? "fasilitator/losning/search.py (løsningsforslaget)" : "api/search.py",
+      solution,
       ms: root.duration_ms,
       start_ms: root.start_ms,
       duration_ms: root.duration_ms,
@@ -156,7 +174,7 @@ function buildSteps(trace, clientMs, url) {
   return steps;
 }
 
-export default function InsightPage() {
+export default function InsightPage({ mode, onModeChange }) {
   const [query, setQuery] = useState("");
   const [k, setK] = useState(10);
   const [overview, setOverview] = useState(null);
@@ -172,6 +190,8 @@ export default function InsightPage() {
   const [focusDoc, setFocusDoc] = useState(null);
   const pgRef = useRef(null);
   const osRef = useRef(null);
+  const solRef = useRef(null);
+  const solutionActive = mode?.mode === "solution";
 
   // Live status for diagrammet
   useEffect(() => {
@@ -187,7 +207,13 @@ export default function InsightPage() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [mode?.mode]);
+
+  // Nytt modus = gammelt spor er ikke lenger relevant
+  useEffect(() => {
+    setTrace(null);
+    setPlayIdx(null);
+  }, [mode?.mode]);
 
   const steps = useMemo(() => (trace ? buildSteps(trace, clientMs, requestUrl) : []), [trace, clientMs, requestUrl]);
 
@@ -279,7 +305,8 @@ export default function InsightPage() {
   }
 
   function scrollTo(target) {
-    (target === "postgres" ? pgRef : osRef).current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const ref = { postgres: pgRef, opensearch: osRef, losning: solRef }[target];
+    ref?.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function openDoc(index, id) {
@@ -287,7 +314,7 @@ export default function InsightPage() {
     scrollTo("opensearch");
   }
 
-  const info = selected && NODE_INFO[selected];
+  const info = selected && ((solutionActive && SOLUTION_NODE_INFO[selected]) || NODE_INFO[selected]);
 
   return (
     <section className="insight">
@@ -298,6 +325,8 @@ export default function InsightPage() {
           <code>search()</code> gjør mot OpenSearch, hva som sendes og kommer tilbake – og hvor lang tid alt tar.
         </p>
       </div>
+
+      <ModeSwitch status={mode} onChange={onModeChange} onExplain={() => scrollTo("losning")} />
 
       <form
         className="search-form"
@@ -366,7 +395,7 @@ export default function InsightPage() {
             </>
           ) : (
             <span className="muted">
-              Klikk på en boks for å lese hva den gjør. ✏️ = koden dere skriver.
+              Hold musen over en boks for å se statusen, klikk for å lese hva den gjør. ✏️ = koden dere skriver.
             </span>
           )}
         </div>
@@ -391,6 +420,10 @@ export default function InsightPage() {
             onOpenDoc={openDoc}
           />
         </>
+      )}
+
+      {solutionActive && (
+        <SolutionExplainer ref={solRef} key={mode.mode} onShowMapping={() => scrollTo("opensearch")} />
       )}
 
       <div className="stores">

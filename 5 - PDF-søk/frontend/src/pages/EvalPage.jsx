@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { ErrorBox } from "./SearchPage.jsx";
 
@@ -29,12 +29,26 @@ function saveHistory(history) {
 
 const fmt = (x) => x.toFixed(3);
 
-export default function EvalPage() {
+const SOLUTION_PREFIX = "🎓 [løsning] ";
+
+// Eldre rader har ikke `mode`, bare et prefiks i navnet
+const entryMode = (h) => h.mode || (h.label?.startsWith(SOLUTION_PREFIX) ? "solution" : "participant");
+const entryLabel = (h) => (h.label?.startsWith(SOLUTION_PREFIX) ? h.label.slice(SOLUTION_PREFIX.length) : h.label);
+
+export default function EvalPage({ mode }) {
+  const currentMode = mode?.mode || "participant";
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [label, setLabel] = useState("");
   const [history, setHistory] = useState(loadHistory);
+  const visible = history.filter((h) => entryMode(h) === currentMode);
+
+  // Et resultat fra den andre modusen skal ikke bli stående på skjermen
+  useEffect(() => {
+    setResult(null);
+    setError(null);
+  }, [currentMode]);
 
   async function run(fn) {
     setLoading(true);
@@ -45,6 +59,7 @@ export default function EvalPage() {
       const entry = {
         at: new Date().toISOString(),
         set: body.name,
+        mode: body.mode || "participant",
         label: label.trim() || "(uten navn)",
         summary: body.summary,
       };
@@ -138,11 +153,14 @@ export default function EvalPage() {
           </tr>
         </thead>
         <tbody>
-          {history.map((h, i) => (
+          {visible.map((h, i) => (
             <tr key={i}>
               <td>{new Date(h.at).toLocaleTimeString("no")}</td>
               <td>{h.set}</td>
-              <td>{h.label}</td>
+              <td>
+                {entryMode(h) === "solution" && "🎓 "}
+                {entryLabel(h)}
+              </td>
               {METRICS.map((m) => (
                 <td key={m.key}>{fmt(h.summary[m.key])}</td>
               ))}
@@ -150,12 +168,14 @@ export default function EvalPage() {
           ))}
         </tbody>
       </table>
-      {history.length > 0 && (
+      {visible.length > 0 && (
         <button
           className="link"
           onClick={() => {
-            setHistory([]);
-            saveHistory([]);
+            // Tøm bare kjøringene for gjeldende modus
+            const rest = history.filter((h) => entryMode(h) !== currentMode);
+            setHistory(rest);
+            saveHistory(rest);
           }}
         >
           Tøm historikk

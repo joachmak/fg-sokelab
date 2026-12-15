@@ -33,10 +33,18 @@ export const api = {
     form.append("file", file);
     return request("/api/eval", { method: "POST", body: form });
   },
+  mode: () => request("/api/mode"),
+  setMode: (mode) =>
+    request("/api/mode", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode }),
+    }),
   inspect: {
     traceUrl: (q, k = 10) => `/api/inspect/trace?q=${encodeURIComponent(q)}&k=${k}`,
     trace: (q, k = 10) => request(api.inspect.traceUrl(q, k), { method: "POST" }),
     overview: () => request("/api/inspect/overview"),
+    solution: () => request("/api/inspect/solution"),
     docs: (index, params = {}) => {
       const qs = new URLSearchParams(
         Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ""),

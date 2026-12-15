@@ -88,3 +88,81 @@ def request_reindex() -> None:
     """Markerer alle dokumenter som ikke-indeksert, så workeren tar dem på nytt."""
     with connect() as conn:
         conn.execute("UPDATE documents SET indexed_at = NULL, index_error = NULL")
+
+
+# ---------------------------------------------------------------------------
+# Modus (deltakernes kode eller løsningsforslaget) – brukes av bryteren i frontend
+# ---------------------------------------------------------------------------
+
+def ensure_schema() -> None:
+    """Legger til tabeller/kolonner som kom etter init.sql, så gamle volumer fungerer."""
+    with connect() as conn:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+        )
+        conn.execute(
+            """
+            ALTER TABLE documents
+                ADD COLUMN IF NOT EXISTS solution_indexed_at TIMESTAMPTZ,
+                ADD COLUMN IF NOT EXISTS solution_error TEXT
+            """
+        )
+
+
+def get_mode() -> str:
+    with connect() as conn:
+        row = conn.execute("SELECT value FROM app_settings WHERE key = 'mode'").fetchone()
+        return row["value"] if row else "participant"
+
+
+def set_mode(mode: str) -> None:
+    with connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO app_settings (key, value) VALUES ('mode', %s)
+            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+            """,
+            (mode,),
+        )
+
+
+def solution_pending() -> list[dict]:
+    with connect() as conn:
+        return conn.execute(
+            """
+            SELECT id, filename FROM documents
+            WHERE solution_indexed_at IS NULL AND solution_error IS NULL
+            ORDER BY id
+            """
+        ).fetchall()
+
+
+def solution_counts() -> dict:
+    with connect() as conn:
+        return conn.execute(
+            """
+            SELECT count(*) AS total,
+                   count(solution_indexed_at) AS indexed,
+                   count(solution_error) AS failed,
+                   count(*) FILTER (WHERE solution_indexed_at IS NULL AND solution_error IS NULL) AS pending
+            FROM documents
+            """
+        ).fetchone()
+
+
+def mark_solution_indexed(doc_id: int) -> None:
+    with connect() as conn:
+        conn.execute(
+            "UPDATE documents SET solution_indexed_at = now(), solution_error = NULL WHERE id = %s",
+            (doc_id,),
+        )
+
+
+def mark_solution_failed(doc_id: int, error: str) -> None:
+    with connect() as conn:
+        conn.execute("UPDATE documents SET solution_error = %s WHERE id = %s", (error, doc_id))
+
+
+def reset_solution_index() -> None:
+    with connect() as conn:
+        conn.execute("UPDATE documents SET solution_indexed_at = NULL, solution_error = NULL")

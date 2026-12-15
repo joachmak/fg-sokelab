@@ -8,3 +8,14 @@ CREATE TABLE documents (
     indexed_at  TIMESTAMPTZ,          -- NULL = ikke indeksert enda
     index_error TEXT                  -- feilmelding hvis indekseringen feilet
 );
+
+-- Brukes av bryteren «Løsningsforslaget» i frontend (opprettes også av
+-- shared/db.py:ensure_schema(), så eksisterende databaser fungerer).
+ALTER TABLE documents
+    ADD COLUMN solution_indexed_at TIMESTAMPTZ,
+    ADD COLUMN solution_error      TEXT;
+
+CREATE TABLE app_settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
