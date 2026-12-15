@@ -1,0 +1,96 @@
+# Møte 5: Bygg en PDF-søketjeneste
+
+Praktisk repetisjon av alt vi har lært i Søkelab: leksikalsk søk, indeksering, semantisk søk, passage retrieval og
+multimodalt søk – pluss to nye ting: **evaluering** og **hybridsøk**.
+
+Vi bygger en søketjeneste for læreboka [*Introduction to Information Retrieval*](https://nlp.stanford.edu/IR-book/)
+(Manning, Raghavan & Schütze, Cambridge University Press 2008), som forfatterne har gjort fritt tilgjengelig på nett.
+
+👉 **Oppgavene står i [OPPGAVER.md](OPPGAVER.md).**
+
+## Kom i gang
+
+```bash
+./scripts/download-book.sh   # laster ned iir.pdf (ligger ikke i repoet)
+docker compose up --build    # første bygg tar en stund – gjør det gjerne før møtet!
+```
+
+| Tjeneste | URL |
+|---|---|
+| Frontend (søk, opplasting, evaluering) | http://localhost:5173 |
+| Søke-API (FastAPI, med Swagger på `/docs`) | http://localhost:8000/docs |
+| OpenSearch Dashboards (Dev Tools) | http://localhost:5601 |
+| OpenSearch | http://localhost:9200 |
+| Postgres | `localhost:5432`, bruker/passord/db: `sokelab` |
+
+## Arkitektur
+
+```
+                 ┌──────────────┐  last opp PDF   ┌──────────────┐
+                 │   Frontend   │ ──────────────▶ │   Søke-API   │ ──┐ lagrer PDF
+                 │  (React)     │ ◀────────────── │  (FastAPI)   │   │
+                 └──────────────┘   søk / eval    └──────┬───────┘   ▼
+                                                         │     ┌──────────────┐
+                                           api/search.py │     │   Postgres   │
+                                                ✏️ TODO   │     │ (app-database)│
+                                                         ▼     └──────┬───────┘
+                                                  ┌──────────────┐    │ poller hvert 15. s
+                                                  │  OpenSearch  │    ▼
+                                                  │   (tom!)     │ ◀─ ┌──────────────┐
+                                                  └──────────────┘    │  Indekserer  │
+                                                                      │   (worker)   │
+                                                                      └──────────────┘
+                                                               indexer/pipeline.py ✏️ TODO
+```
+
+1. **Frontend** laster opp PDF-en til **søke-API-et**, som lagrer den i **Postgres** (applikasjonsdatabasen).
+2. **Indekseringsmodulen** sjekker Postgres jevnlig etter nye PDF-er, og kaller `process_pdf()` for hver av dem.
+3. Frontend sender søk til **søke-API-et**, som kaller `search()`.
+4. **Evalueringen** kjører en rekke spørsmål gjennom `search()` og sammenligner med en fasit.
+
+## Hva dere skal endre
+
+Alt er koblet sammen og kjører, men søkelogikken mangler. Dere trenger bare å endre to filer:
+
+| Fil | Ansvar |
+|---|---|
+| [`backend/indexer/pipeline.py`](backend/indexer/pipeline.py) | `setup_index()` lager indeksen, `process_pdf()` gjør en PDF om til dokumenter i OpenSearch |
+| [`backend/api/search.py`](backend/api/search.py) | `search()` gjør en spørring om til en rangert liste med sider |
+
+Resten er ferdig, men les gjerne koden:
+
+| Fil | Hva |
+|---|---|
+| `backend/indexer/worker.py` | Synk-løkken som poller Postgres |
+| `backend/api/main.py` | API-endepunktene |
+| `backend/api/evaluation.py` | Utregning av nDCG@10, MRR@10 og Recall@k |
+| `backend/shared/` | Konfig, databasetilgang, OpenSearch-klient og modell-lasting |
+| `backend/data/dev-qrels.json` | Fasiten for dev-settet |
+| `frontend/` | React-appen |
+
+### Kontrakten for `search()`
+
+`search()` skal returnere en liste med treff på **side-nivå**, sortert med det beste treffet først:
+
+```python
+[{"filename": "iir.pdf", "page": 117, "score": 12.3, "snippet": "..."}, ...]
+```
+
+`page` er **1-basert sidenummer i PDF-en** – altså sidetallet PDF-leseren viser, ikke sidetallet som er trykt i boka
+(de er forskjøvet med 37 sider). Samme side bør bare forekomme én gang.
+
+## Nyttige tips
+
+- **Koden lastes inn på nytt automatisk** når dere lagrer. API-et er klart med en gang. Indekseringen kjøres ikke
+  på nytt av seg selv – trykk **«Reindekser alt»** i fanen Dokumenter.
+- Følg med på indekseringen: `docker compose logs -f indexer`
+- Feil fra `search()` vises i frontend, og fullstendig i `docker compose logs -f api`.
+- Se hva som faktisk ligger i indeksen med Dev Tools i Dashboards: `GET iir/_search`
+- Begynne helt på nytt: `docker compose down -v`
+
+## For fasilitator
+
+- Det skjulte testsettet ligger i `fasilitator/test-qrels.json`, som **ikke** sjekkes inn i git (se `.gitignore`).
+  Del det på slutten av møtet.
+- Et komplett løsningsforslag (hybridsøk med RRF + CLIP) ligger i `fasilitator/losning/`. Kopier filene inn i
+  `backend/indexer/` og `backend/api/` for å teste. Det scorer ~0.73 nDCG@10 på dev og ~0.79 på test.

@@ -1,0 +1,17 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+# Web/API
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+watchfiles==1.0.3
+# Database og OpenSearch
+psycopg[binary]==3.2.3
+opensearch-py==2.8.0
+# PDF-parsing – velg selv hvilken dere vil bruke
+pypdf==5.1.0
+pymupdf==1.25.1
+pdfplumber==0.11.4
+# Embeddings, multimodalt og reranking (CPU-versjon av torch)
+torch==2.5.1
+sentence-transformers==3.3.1
+pillow==11.0.0
