@@ -1,0 +1,60 @@
+:root {
+  --bg: #f7f7f5;
+  --fg: #1d1d1b;
+  --muted: #6b6b66;
+  --line: #e2e2dc;
+  --row: #ffffff;
+  --accent: #0b6e4f;
+  --gold: #fff4cc;
+  --silver: #eef0f3;
+  --bronze: #f8e8dc;
+  --warn: #b5470b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413;
+    --fg: #ededea;
+    --muted: #9a9a94;
+    --line: #2c2c2a;
+    --row: #1c1c1a;
+    --accent: #4fd1a5;
+    --gold: #3a3216;
+    --silver: #26282c;
+    --bronze: #33261c;
+    --warn: #f0965a;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 18px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: clamp(28px, 5vw, 48px); margin: 0 0 4px; }
+.muted { color: var(--muted); }
+.pill {
+  display: inline-block; margin-left: 12px; padding: 2px 10px; border-radius: 999px;
+  border: 1px solid var(--line); font-size: 14px;
+}
+.pill.open { border-color: var(--accent); color: var(--accent); }
+.pill.warn { border-color: var(--warn); color: var(--warn); }
+.empty { margin-top: 48px; font-size: 22px; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; margin-top: 24px; background: var(--row); }
+th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+th { font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.rank { width: 56px; text-align: center; font-size: 24px; }
+.team { font-weight: 600; font-size: 22px; }
+td.main { font-size: 28px; font-weight: 700; color: var(--accent); }
+tr.top1 { background: var(--gold); }
+tr.top2 { background: var(--silver); }
+tr.top3 { background: var(--bronze); }
+tr.solution { opacity: 0.55; }
+tr.solution .team { font-weight: 400; }
+@media (max-width: 700px) {
+  th:nth-child(n + 4), td:nth-child(n + 4) { display: none; }
+  .team { font-size: 18px; }
+  td.main { font-size: 22px; }
+}

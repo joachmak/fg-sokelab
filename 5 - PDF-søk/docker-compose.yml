@@ -59,6 +59,8 @@ services:
       - POLL_INTERVAL_SECONDS=15
       - PYTHONUNBUFFERED=1
       - SOLUTION_DIR=/fasilitator/losning
+      # Leaderboardet for det skjulte testsettet (se ../leaderboard/)
+      - LEADERBOARD_URL=${LEADERBOARD_URL:-https://sokelab-leaderboard.vercel.app}
     volumes:
       - ./backend:/app
       # Løsningsforslaget (kun hos fasilitator) – brukes når bryteren i frontend er på

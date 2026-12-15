@@ -614,8 +614,10 @@ Hva skjer hvis den samme PDF-en lastes opp to ganger? Eller en ny versjon? Hva b
 
 ## Avslutning: Det skjulte testsettet 🏆
 
-På slutten av møtet får dere en fil med testsettet. Last den inn med «Last inn testsett …» i fanen **Evaluering**,
-og les opp nDCG@10.
+På slutten av møtet åpner vi det skjulte testsettet. Skriv inn lagnavnet deres i fanen **Evaluering** og trykk
+**Send til leaderboard 🏆**. Søket deres kjøres da mot testspørsmålene, og scoren dukker opp på leaderboardet på
+storskjermen. Fasiten ligger bare på leaderboardet, så dere får se scoren, men ikke hvilke sider som var riktige.
+Dere kan sende inn flere ganger – det er den beste innsendingen som teller.
 
 **Til oppsummeringen:**
 

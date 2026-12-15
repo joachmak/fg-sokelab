@@ -8,6 +8,7 @@ Endepunkter:
     GET  /api/pages/{filename}/{page}.png – bilde av en side, til visning i frontend
     GET  /api/eval/dev                   – kjør evaluering mot dev-settet
     POST /api/eval                       – kjør evaluering mot en opplastet fasit
+    POST /api/submit                     – kjør det skjulte testsettet og send til leaderboardet
     GET  /api/mode, PUT /api/mode        – bryteren deres kode ⇄ løsningsforslaget (fasilitator)
     /api/inspect/...                     – siden «Under panseret» (se inspect.py)
 
@@ -15,8 +16,11 @@ Dere trenger ikke å endre denne filen – søkelogikken hører hjemme i sokemot
 """
 
 import json
+import os
 import threading
 import traceback
+import urllib.error
+import urllib.request
 from functools import lru_cache
 from pathlib import Path
 
@@ -31,6 +35,7 @@ from shared.opensearch import create_client
 from sokemotor import sok as search_module
 
 DEV_QRELS_PATH = Path(__file__).parent.parent / "data" / "dev-qrels.json"
+LEADERBOARD_URL = os.getenv("LEADERBOARD_URL", "").rstrip("/")
 
 app = FastAPI(title="Søkelab – PDF-søk")
 client = create_client()
@@ -157,3 +162,53 @@ async def eval_uploaded(file: UploadFile):
         raise HTTPException(400, "Fasiten må være gyldig JSON")
     mode = mode_status()["mode"]
     return {**run_evaluation(qrels, run_search), "mode": mode}
+
+
+def leaderboard_request(path: str, payload: dict | None = None) -> dict:
+    """GET (eller POST med JSON) mot leaderboardet. Feilmeldinger derfra sendes videre til frontend."""
+    if not LEADERBOARD_URL:
+        raise HTTPException(500, "LEADERBOARD_URL er ikke satt i docker-compose.yml")
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(
+        LEADERBOARD_URL + path,
+        data=data,
+        headers={"Content-Type": "application/json"} if data else {},
+        method="POST" if data else "GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as res:
+            return json.loads(res.read())
+    except urllib.error.HTTPError as e:
+        try:
+            detail = json.loads(e.read()).get("detail")
+        except Exception:  # noqa: BLE001
+            detail = None
+        raise HTTPException(e.code, detail or f"Leaderboardet svarte med HTTP {e.code}")
+    except urllib.error.URLError as e:
+        raise HTTPException(502, f"Får ikke kontakt med leaderboardet ({LEADERBOARD_URL}): {e.reason}")
+
+
+@app.post("/api/submit")
+def submit(team: str = Body(..., embed=True)):
+    """Hent spørsmålene i det skjulte testsettet, kjør søket og la leaderboardet regne ut scoren.
+
+    Fasiten forlater aldri leaderboardet – vi sender bare sidene søket returnerte.
+    """
+    team = team.strip()
+    if not 1 <= len(team) <= 40:
+        raise HTTPException(400, "Lagnavnet må være mellom 1 og 40 tegn")
+    testset = leaderboard_request("/api/testset")
+    mode = mode_status()["mode"]
+
+    results: dict[str, list[dict]] = {}
+    for q in testset["queries"]:
+        try:
+            hits = run_search(q["query"], 10)
+        except Exception:  # noqa: BLE001 – et spørsmål som feiler gir bare 0 i score
+            hits = []
+        results[q["id"]] = [
+            {"filename": h.get("filename"), "page": h.get("page")} for h in hits[:10] if isinstance(h, dict)
+        ]
+
+    response = leaderboard_request("/api/submit", {"team": team, "mode": mode, "results": results})
+    return {**response, "leaderboard_url": LEADERBOARD_URL}
