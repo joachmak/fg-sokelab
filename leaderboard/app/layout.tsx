@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import Snowflakes from "./Snowflakes";
 
 export const metadata: Metadata = {
   title: "Søkelab – leaderboard",
@@ -9,7 +10,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="no">
-      <body>{children}</body>
+      <body>
+        <Snowflakes />
+        {children}
+      </body>
     </html>
   );
 }
