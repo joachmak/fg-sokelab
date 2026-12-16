@@ -1,33 +1,29 @@
-"""Søkemodulen – HER skal dere skrive kode.
-
-Søke-API-et (api/main.py) kaller `search()` både når noen søker i frontend og når
-evalueringen kjører.
-
-Kontrakt – `search()` skal returnere en liste med opptil `k` treff, sortert med
-det mest relevante først. Hvert treff er en dict med:
-
-    {
-        "filename": "iir.pdf",   # hvilken PDF treffet er fra
-        "page": 117,             # sidenummer i PDF-en, 1-basert (som i PDF-leseren)
-        "score": 12.3,           # relevansscore (vises bare i frontend)
-        "snippet": "...",        # valgfritt: tekstutdrag som vises i frontend
-    }
-
-Evalueringen ser på hvilke (filename, page) som kommer i hvilken rekkefølge.
-Samme side bør bare forekomme én gang – duplikater gir ikke ekstra poeng, men
-skyver andre treff nedover.
-
-Tips:
-    - `client` er en opensearch-py-klient: https://docs.opensearch.org/latest/clients/python-low-level/
-    - Lagre filen, så laster API-et inn koden på nytt automatisk.
-"""
+"""Søkemodulen: BM25-søk over sider. Kontrakt: se README.md."""
 
 from opensearchpy import OpenSearch
 
-from sokemotor.felles import INDEX_NAME
+from sokemotor.felles import FIELD_FILENAME, FIELD_PAGE, FIELD_TEXT, INDEX_NAME
 
 
 def search(client: OpenSearch, query: str, k: int = 10) -> list[dict]:
-    raise NotImplementedError(
-        "search() er ikke implementert enda – se Oppgave 2 i OPPGAVER.md"
+    response = client.search(
+        index=INDEX_NAME,
+        body={
+            "size": k,
+            "query": {"match": {FIELD_TEXT: query}},
+            "highlight": {"fields": {FIELD_TEXT: {"fragment_size": 200, "number_of_fragments": 1}}},
+        },
     )
+    hits = []
+    for hit in response["hits"]["hits"]:
+        src = hit["_source"]
+        snippet = hit.get("highlight", {}).get(FIELD_TEXT, [src[FIELD_TEXT][:200]])[0]
+        hits.append(
+            {
+                "filename": src[FIELD_FILENAME],
+                "page": src[FIELD_PAGE],
+                "score": hit["_score"],
+                "snippet": snippet,
+            }
+        )
+    return hits

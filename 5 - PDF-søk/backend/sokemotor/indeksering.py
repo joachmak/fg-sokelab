@@ -1,40 +1,43 @@
-"""Indekseringsmodulen – HER skal dere skrive kode.
+"""Indekseringsmodulen: én OpenSearch-dokument per PDF-side, søkbart med BM25."""
 
-Workeren (indexer/worker.py) kaller funksjonene i denne filen:
+import fitz  # PyMuPDF
+from opensearchpy import OpenSearch, helpers
 
-    setup_index(client)
-        Kalles før en full (re)indeksering: første gang en PDF lastes opp, og hver
-        gang noen trykker «Reindekser» i frontend. Her bør dere slette en eventuell
-        gammel indeks og opprette den på nytt med mappingen dere ønsker – og
-        eventuelt ingest pipelines e.l.
-
-    process_pdf(client, filename, pdf_bytes)
-        Kalles én gang for hver PDF som skal indekseres. Her skal PDF-en gjøres om
-        til dokumenter i OpenSearch.
-
-Tips:
-    - `client` er en opensearch-py-klient: https://docs.opensearch.org/latest/clients/python-low-level/
-    - Konstanter og hjelpefunksjoner som også søket trenger (indeksnavn, modellnavn,
-      tekstrensing …) legger dere i `felles.py`, så de alltid er like begge steder.
-    - `shared.models` har ferdige hjelpere for å laste embedding-modeller.
-    - Søke-API-et må kunne si hvilken fil og hvilken side (1-basert) et treff
-      kommer fra. Sørg for at den informasjonen blir med inn i indeksen!
-    - Lagre filen, og trykk «Reindekser» i frontend for å kjøre koden på nytt.
-      Følg med i loggen: `docker compose logs -f indexer`
-"""
-
-from opensearchpy import OpenSearch
-
-from sokemotor.felles import INDEX_NAME  # noqa: F401
+from sokemotor.felles import FIELD_FILENAME, FIELD_PAGE, FIELD_TEXT, INDEX_NAME, clean_text
 
 
 def setup_index(client: OpenSearch) -> None:
-    raise NotImplementedError(
-        "setup_index() er ikke implementert enda – se Oppgave 1 og 2 i OPPGAVER.md"
+    if client.indices.exists(index=INDEX_NAME):
+        client.indices.delete(index=INDEX_NAME)
+    client.indices.create(
+        index=INDEX_NAME,
+        body={
+            "mappings": {
+                "properties": {
+                    FIELD_FILENAME: {"type": "keyword"},
+                    FIELD_PAGE: {"type": "integer"},
+                    # Engelsk analyzer: lowercasing, stoppord og stemming (indexing -> index)
+                    FIELD_TEXT: {"type": "text", "analyzer": "english"},
+                }
+            }
+        },
     )
 
 
 def process_pdf(client: OpenSearch, filename: str, pdf_bytes: bytes) -> None:
-    raise NotImplementedError(
-        "process_pdf() er ikke implementert enda – se Oppgave 1 og 2 i OPPGAVER.md"
-    )
+    actions = []
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        for i, page in enumerate(doc):
+            text = clean_text(page.get_text())
+            if not text:
+                continue  # f.eks. skannede sider uten tekstlag
+            actions.append(
+                {
+                    "_index": INDEX_NAME,
+                    "_id": f"{filename}:{i + 1}",
+                    "_source": {FIELD_FILENAME: filename, FIELD_PAGE: i + 1, FIELD_TEXT: text},
+                }
+            )
+    helpers.bulk(client, actions)
+    client.indices.refresh(index=INDEX_NAME)
+    print(f"Indekserte {len(actions)} sider fra {filename}")
