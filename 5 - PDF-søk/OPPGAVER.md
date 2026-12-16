@@ -2,11 +2,11 @@
 
 ## Forutsetninger
 
-- [ ] Docker og Docker Compose er installert
+- [X] Docker og Docker Compose er installert
 - [ ] Du har kjørt `./scripts/download-book.sh` og har `iir.pdf` i mappen (har du lastet ned boka tidligere: kjør
       skriptet på nytt – det gjør om noen av sidene, se Oppgave 3)
-- [ ] Du har kjørt `docker compose up --build` (gjerne **før møtet** – imaget er stort)
-- [ ] Frontend er tilgjengelig på http://localhost:5173
+- [X] Du har kjørt `docker compose up --build` (gjerne **før møtet** – imaget er stort)
+- [X] Frontend er tilgjengelig på http://localhost:5173
 - [ ] OpenSearch Dashboards (Dev Tools) er tilgjengelig på http://localhost:5601
 
 ## Introduksjon

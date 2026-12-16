@@ -23,18 +23,56 @@ Tips:
       Følg med i loggen: `docker compose logs -f indexer`
 """
 
+import re
+import unicodedata
+
+import pymupdf
+from opensearchpy import helpers
 from opensearchpy import OpenSearch
 
 from sokemotor.felles import INDEX_NAME  # noqa: F401
 
+NOISE = re.compile(r"^(Online edition \(c\)|2009 Cambridge UP|DRAFT!.*)$")
+
 
 def setup_index(client: OpenSearch) -> None:
-    raise NotImplementedError(
-        "setup_index() er ikke implementert enda – se Oppgave 1 og 2 i OPPGAVER.md"
+    if client.indices.exists(index=INDEX_NAME):
+        client.indices.delete(index=INDEX_NAME)
+    client.indices.create(
+        index=INDEX_NAME,
+        body={
+            "mappings": {
+                "properties": {
+                    "filename": {"type": "keyword"},
+                    "page": {"type": "integer"},
+                    "text": {"type": "text"},
+                }
+            }
+        },
     )
 
 
-def process_pdf(client: OpenSearch, filename: str, pdf_bytes: bytes) -> None:
-    raise NotImplementedError(
-        "process_pdf() er ikke implementert enda – se Oppgave 1 og 2 i OPPGAVER.md"
-    )
+def clean(raw):
+    text = unicodedata.normalize("NFKC", raw)
+    lines = [
+        l.strip() for l in text.splitlines() if l.strip() and not NOISE.match(l.strip())
+    ]
+    text = re.sub(r"(\w)-\n(\w)", r"\1\2", "\n".join(lines))
+    return re.sub(r"\s+", " ", text)
+
+
+def process_pdf(client, filename, pdf_bytes):
+    pdf = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    actions = [
+        {
+            "_index": INDEX_NAME,
+            "_id": f"{filename}-{no}",
+            "_source": {
+                "filename": filename,
+                "page": no,
+                "text": clean(page.get_text()),
+            },
+        }
+        for no, page in enumerate(pdf, start=1)
+    ]
+    helpers.bulk(client, actions)

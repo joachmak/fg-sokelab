@@ -28,6 +28,19 @@ from sokemotor.felles import INDEX_NAME
 
 
 def search(client: OpenSearch, query: str, k: int = 10) -> list[dict]:
-    raise NotImplementedError(
-        "search() er ikke implementert enda – se Oppgave 2 i OPPGAVER.md"
+    response = client.search(
+        index=INDEX_NAME,
+        body={
+            "size": k,
+            "query": {"match": {"text": query}},
+        },
     )
+    return [
+        {
+            "filename": hit["_source"]["filename"],
+            "page": hit["_source"]["page"],
+            "score": hit["_score"],
+            "snippet": hit["_source"]["text"][:300],
+        }
+        for hit in response["hits"]["hits"]
+    ]
