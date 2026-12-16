@@ -54,7 +54,7 @@ export function mockSubmissions(): Submission[] {
   });
 
   out.push({
-    team: "Fasilitator",
+    team: "Joachim",
     mode: "solution",
     at: new Date(start.getTime() + 5 * 60_000).toISOString(),
     summary: summary(0.771, r),

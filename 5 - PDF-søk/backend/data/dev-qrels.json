@@ -4,46 +4,8 @@
   "queries": [
     {
       "id": "d01",
-      "query": "Porter stemmer",
-      "category": "eksakt term",
-      "relevant": {
-        "70": 2,
-        "71": 1,
-        "72": 1
-      }
-    },
-    {
-      "id": "d02",
-      "query": "how many documents are in Reuters-RCV1?",
-      "category": "tabell",
-      "relevant": {
-        "107": 2,
-        "106": 1
-      }
-    },
-    {
-      "id": "d03",
-      "query": "how can you tell if two people judging relevance agree with each other",
-      "category": "omskrivning",
-      "relevant": {
-        "202": 2,
-        "203": 2
-      }
-    },
-    {
-      "id": "d04",
-      "query": "Okapi BM25",
-      "category": "eksakt term",
-      "relevant": {
-        "269": 2,
-        "270": 1,
-        "271": 1
-      }
-    },
-    {
-      "id": "d05",
       "query": "finding web pages that are almost copies of each other",
-      "category": "omskrivning",
+      "category": "skannet",
       "relevant": {
         "475": 2,
         "476": 2,
@@ -53,24 +15,42 @@
       }
     },
     {
-      "id": "d06",
+      "id": "d02",
       "query": "spammers showing search engine crawlers a different page than human visitors",
-      "category": "figur/omskrivning",
+      "category": "skannet",
       "relevant": {
         "465": 2
       }
     },
     {
-      "id": "d07",
-      "query": "pictures of bikes where the user marks which results are good",
-      "category": "figur",
+      "id": "d03",
+      "query": "human-edited catalogs that sort web pages into a hierarchy of topics",
+      "category": "skannet",
       "relevant": {
-        "216": 2,
-        "215": 1
+        "460": 2
       }
     },
     {
-      "id": "d08",
+      "id": "d04",
+      "query": "web pages generated on the fly by a program, like flight arrival times",
+      "category": "skannet",
+      "relevant": {
+        "462": 2,
+        "461": 1
+      }
+    },
+    {
+      "id": "d05",
+      "query": "using which results people click on as a sign of what is good",
+      "category": "omskrivning",
+      "relevant": {
+        "224": 2,
+        "225": 2,
+        "222": 1
+      }
+    },
+    {
+      "id": "d06",
       "query": "why long documents get unfair scores with cosine normalization",
       "category": "omskrivning",
       "relevant": {
@@ -80,47 +60,66 @@
       }
     },
     {
-      "id": "d09",
-      "query": "store the differences between document IDs instead of the IDs themselves",
-      "category": "tabell/omskrivning",
+      "id": "d07",
+      "query": "two people rating the same results often disagree",
+      "category": "omskrivning",
       "relevant": {
-        "133": 2,
-        "134": 1
+        "202": 2,
+        "203": 2
+      }
+    },
+    {
+      "id": "d08",
+      "query": "the computer guesses which category an email belongs in",
+      "category": "omskrivning",
+      "relevant": {
+        "290": 2,
+        "291": 1
+      }
+    },
+    {
+      "id": "d09",
+      "query": "what is relevance feedback",
+      "category": "tvetydig",
+      "relevant": {
+        "215": 2,
+        "216": 1
       }
     },
     {
       "id": "d10",
-      "query": "evaluation measure for graded relevance judgments",
-      "category": "omskrivning",
+      "query": "what is a language model",
+      "category": "tvetydig",
       "relevant": {
-        "200": 2
+        "274": 2,
+        "275": 2
       }
     },
     {
       "id": "d11",
-      "query": "random surfer jumps to a random web page",
-      "category": "omskrivning",
+      "query": "Rocchio classification",
+      "category": "tvetydig",
       "relevant": {
-        "502": 2,
-        "501": 1
+        "329": 2,
+        "330": 2
       }
     },
     {
       "id": "d12",
-      "query": "matching names that sound alike but are spelled differently",
-      "category": "omskrivning",
+      "query": "pictures of bikes where the user marks which results are good",
+      "category": "figur",
       "relevant": {
-        "100": 2,
-        "101": 2
+        "216": 2,
+        "215": 1
       }
     },
     {
       "id": "d13",
-      "query": "diagram showing all the components of a complete search system",
+      "query": "diagram of how all the parts of a search engine fit together, from parsing documents to showing results",
       "category": "figur",
       "relevant": {
         "184": 2,
-        "471": 2
+        "183": 2
       }
     },
     {
@@ -134,11 +133,12 @@
     },
     {
       "id": "d15",
-      "query": "Heaps' law",
+      "query": "Okapi BM25",
       "category": "eksakt term",
       "relevant": {
-        "125": 2,
-        "126": 1
+        "269": 2,
+        "270": 1,
+        "271": 1
       }
     }
   ]

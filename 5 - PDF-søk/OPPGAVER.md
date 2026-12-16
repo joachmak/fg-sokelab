@@ -4,7 +4,7 @@
 
 - [ ] Docker og Docker Compose er installert
 - [ ] Du har kjørt `./scripts/download-book.sh` og har `iir.pdf` i mappen (har du lastet ned boka tidligere: kjør
-  skriptet på nytt – det gjør om noen av sidene, se Oppgave 3)
+      skriptet på nytt – det gjør om noen av sidene, se Oppgave 3)
 - [ ] Du har kjørt `docker compose up --build` (gjerne **før møtet** – imaget er stort)
 - [ ] Frontend er tilgjengelig på http://localhost:5173
 - [ ] OpenSearch Dashboards (Dev Tools) er tilgjengelig på http://localhost:5601
@@ -12,39 +12,42 @@
 ## Introduksjon
 
 I dag skal vi repetere alt vi har lært i Søkelab ved å **bygge en søketjeneste** for én PDF:
-[*Introduction to Information Retrieval*](https://nlp.stanford.edu/IR-book/) av Manning, Raghavan og Schütze.
+[_Introduction to Information Retrieval_](https://nlp.stanford.edu/IR-book/) av Manning, Raghavan og Schütze.
 Ja – vi skal søke i læreboka om søk. Står dere fast på noe, kan dere slå det opp i deres egen søkemotor 😄
 
 Hele arkitekturen kjører allerede, men **all søkelogikken mangler**. Ingenting blir indeksert, ingenting blir
 søkt, og OpenSearch er tom. Det er deres jobb å fylle inn hullene:
 
-| Fil | Hva |
-|---|---|
-| `backend/sokemotor/indeksering.py` | Indekseringsmodulen: PDF inn → dokumenter i OpenSearch |
-| `backend/sokemotor/sok.py` | Søkemodulen: spørring inn → rangerte sider ut |
-| `backend/sokemotor/felles.py` | Det som må være likt i begge: indeksnavn, modellnavn, tekstrensing … |
+| Fil                                | Hva                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------- |
+| `backend/sokemotor/indeksering.py` | Indekseringsmodulen: PDF inn → dokumenter i OpenSearch               |
+| `backend/sokemotor/sok.py`         | Søkemodulen: spørring inn → rangerte sider ut                        |
+| `backend/sokemotor/felles.py`      | Det som må være likt i begge: indeksnavn, modellnavn, tekstrensing … |
 
 **Alt dere skal skrive, ligger i mappen `backend/sokemotor/`.** Resten av koden er ferdig infrastruktur.
 
 Se [README.md](README.md) for arkitekturen.
 
-> 🧭 **Dere står helt fritt.** Endre indeksnavn, mapping og analyzere, bruk flere indekser, ingest- og search
-> pipelines, egne filer i `backend/sokemotor/`, nye modeller – hva dere vil. Evalueringen sender bare spørringen inn i
+> 🧭 **Dere står helt fritt** til å endre indeksnavn, mapping og analyzere, bruk flere indekser, ingest- og search
+> pipelines, egne filer i `backend/sokemotor/`, nye modeller – hva enn dere vil. Evalueringen sender bare spørringen inn i
 > `search(client, query, k)` og ser på hvilke `filename` og `page` som kommer tilbake, så den virker uansett hvordan
 > dere bygger resten. Det eneste dere må holde fast ved, er **signaturen og returformatet til `search()`** (se
 > kontrakten i README), og at PDF-en er lastet opp som `iir.pdf`. Nye pip-pakker legges i `backend/requirements.txt`
-> og krever `docker compose up --build`.
+> og krever at dere kjører `docker compose up --build`.
 
 ### 🏆 Målet: høyest mulig score
 
 Fanen **Evaluering** kjører et sett med spørsmål mot søket deres og sammenligner med en fasit. Målet er å få så
-høy **nDCG@10** som mulig. På slutten av møtet kjører vi et **skjult testsett** – så det lønner seg ikke å
+høy **nDCG@10** som mulig. Leaderboardet bruker et skjult testsett, så det lønner seg ikke å
 hardkode svar på dev-spørsmålene!
 
 ### 🤖 Om bruk av AI
 
 Bruk gjerne AI-assistenter, men **med omhu**: dere skal ha kontroll over hva som skjer. Diskuter i paret før dere
-godtar et forslag, og vær klare til å forklare *hvorfor* løsningen deres fungerer i oppsummeringen.
+godtar et forslag, og vær klare til å forklare _hvordan_ og _hvorfor_ løsningen deres fungerer i oppsummeringen.
+
+Start agenten fra mappa `5 - PDF-søk`, så den får med seg `AGENTS.md` (og `CLAUDE.md`). Der står det hvordan den
+skal hjelpe dere – som en sparringpartner, ikke en som løser oppgavene for dere.
 
 ### Om hintene
 
@@ -56,7 +59,7 @@ Oppgavene er bevisst åpne. Under hver oppgave finnes hint i lag – bruk så ma
 
 ---
 
-## Oppgave 0: Bli kjent med arkitekturen (10 min)
+## Oppgave 0: Bli kjent med nettsiden
 
 1. Last opp `iir.pdf` i fanen **Dokumenter**.
 2. Følg PDF-en gjennom systemet. Se på loggen med `docker compose logs -f indexer`.
@@ -92,7 +95,7 @@ Alle metrikkene ser på de 10 første treffene for hvert spørsmål, og regnes u
   men poengene «diskonteres» jo lenger ned treffet ligger. Summen normaliseres mot den perfekte rangeringen, så 1.0 er perfekt.
 
 nDCG er den eneste av dem som bruker **graderingen** (2 = svarer direkte, 1 = delvis relevant), og den bryr seg om
-*hele* rekkefølgen. Fun fact: alt dette står i kapittel 8 i boka – side 199–200 i PDF-en.
+_hele_ rekkefølgen. Fun fact: alt dette står i kapittel 8 i boka – side 199–200 i PDF-en.
 
 </details>
 
@@ -100,37 +103,28 @@ nDCG er den eneste av dem som bruker **graderingen** (2 = svarer direkte, 1 = de
 
 ## Oppgave 1: Få tekst ut av PDF-en (15 min)
 
-Implementer en første versjon av `setup_index()` og `process_pdf()` i `backend/sokemotor/indeksering.py`. Start enkelt:
-**ett OpenSearch-dokument per side**. Trykk «Reindekser alt» i frontend når dere vil kjøre koden.
+Implementer en første versjon av `setup_index()` og `process_pdf()` i `backend/sokemotor/indeksering.py`. Her er det nok lurt å starte enkelt, og heller forbedre ting senere. Begynn f.eks. med
+**ett OpenSearch-dokument per side**. Trykk «Reindekser alt» i frontend når dere vil kjøre koden. Det vil markere PDFen som uindeksert i databasen, slik at indekseringsmodulen som poller databasen hvert 15. sekund vil plukke den opp og laste den opp til indeksen.
 
-Søke-API-et må kunne si **hvilken fil** og **hvilken side** et treff kommer fra – sørg for at det blir med inn i indeksen.
+Søke-API-et må kunne si **hvilken fil** og **hvilken side** et treff kommer fra – sørg for at denne informasjonen blir med inn i indeksen.
 
 **Spørsmål:**
 
-- Hvilket bibliotek valgte dere, og hvorfor?
 - Se på teksten dere fikk ut (f.eks. nederst i **Under panseret**, eller i Dev Tools). Hva er rart med den? Hva vil skape problemer for søket?
-- Hvilke sider i boka er det lite vits i å søke i?
+- Er det noen sider, eller deler av sider i boka det er lite vits i å søke i? Tekst som kunne ha blitt filtrert bort? Hvordan kan dere filtrere bort det som er irrelevant å søke etter?
 
 <details>
 <summary>💭 Hint 1</summary>
-
-Det finnes flere Python-biblioteker installert: `pypdf` (enkel), `pymupdf` (rask, kan hente ut bilder og tekstblokker
-med koordinater) og `pdfplumber` (god på tabeller). Prøv gjerne to av dem på samme side og sammenlign.
-
 Se etter: vannmerket øverst på hver side, topptekst med sidetall og kapittelnavn, ord som er delt med bindestrek over
 linjeskift, rare tegn som `ﬁ` (én ligatur, ikke to bokstaver!), og ord i margen med store bokstaver.
-
 </details>
 
 <details>
 <summary>📚 Hint 2</summary>
 
-- PyMuPDF: `pymupdf.open(stream=pdf_bytes, filetype="pdf")`, og `page.get_text()` for hver side.
-  [Dokumentasjon](https://pymupdf.readthedocs.io/en/latest/recipes-text.html)
 - Ligaturer: `unicodedata.normalize("NFKC", text)` gjør `ﬁ` om til `fi`.
 - Orddeling: `re.sub(r"(\w)-\n(\w)", r"\1\2", text)`
 - Indeksering: [`helpers.bulk`](https://docs.opensearch.org/latest/clients/python-low-level/#performing-bulk-operations) i opensearch-py.
-- Husk at sidetallet skal være **1-basert** (første side i PDF-en = 1), ikke det trykte sidetallet i boka!
 
 </details>
 
@@ -189,12 +183,11 @@ og kjør evalueringen. Gi kjøringen et navn, så dere kan følge med på fremga
 
 - Hvilken score fikk dere? Hvilke spørsmål feiler, og hvorfor?
 - Prøv å bytte analyzer på tekstfeltet (f.eks. `standard` vs. `english`). Hva skjer med scoren? Hvorfor?
-- Søk etter et begrep som «Zipf». Hvorfor kommer innholdsfortegnelsen og stikkordregisteret så høyt?
 
 <details>
 <summary>💭 Hint 1</summary>
 
-Husker dere analyzere fra møte 2? Boka er på engelsk. En analyzer med stemming gjør at «indexing», «indexes» og
+Boka er på engelsk. En analyzer med stemming gjør at «indexing», «indexes» og
 «indexed» blir samme term. Husk å reindeksere etter at mappingen er endret!
 
 </details>
@@ -237,7 +230,7 @@ def search(client, query, k=10):
 ## Oppgave 3: Skannede sider (15 min)
 
 Ikke alle PDF-er er pene. I vår utgave av boka er ett kapittel **skannet**: sidene er bare bilder, uten tekstlag. For
-en indeksering som bare henter ut tekst, finnes de ikke. Finn ut hvilke sider det gjelder, og gjør dem søkbare.
+en indeksering som bare henter ut tekst, finnes de ikke. Finn ut hvilke sider det gjelder (med kode i indekseringsmodulen), og gjør dem søkbare.
 
 **Spørsmål:**
 
@@ -249,7 +242,6 @@ en indeksering som bare henter ut tekst, finnes de ikke. Finn ut hvilke sider de
 <details>
 <summary>💭 Hint 1</summary>
 
-- Sammenlign hvor mye tekst `get_text()` gir per side. Skrives det ut i loggen, ser dere fort et mønster.
 - En skannet side har gjerne lite eller ingen tekst, men ett stort bilde som dekker hele siden.
 - Sjekk evalueringen: hvilke spørsmål får 0, og hvilke sider står i fasiten for dem?
 - OCR-programmet [Tesseract](https://github.com/tesseract-ocr/tesseract) er installert i imaget.
@@ -298,16 +290,13 @@ på neste. Del opp teksten i mindre biter (chunks), men husk at evalueringen –
 **Spørsmål:**
 
 - Hvor store chunks valgte dere, og hvorfor? Hva skjer med scoren hvis dere gjør dem mye mindre eller mye større?
-- Hva gjør dere når flere chunks fra samme side treffer? (Følg med på ⚠️ duplikater i evalueringen.)
-- Hvilken strategi fra møte 4 er dette?
+- Hva gjør dere når flere chunks fra samme side treffer?
 
 <details>
 <summary>💭 Hint 1</summary>
 
-Fra møte 4: **maxP** – en side rangeres etter sin *beste* passage. Dere kan enten bruke nøstede dokumenter
-(`nested`) som på møte 4, eller indeksere hver chunk som et eget dokument med `page` som felt og slå sammen etterpå.
-
-Overlapp mellom chunks gjør at en setning som krysser en chunk-grense ikke blir delt i to.
+**maxP** – en side rangeres etter sin _beste_ passage. Dere kan enten bruke nøstede dokumenter
+(`nested`), eller indeksere hver chunk som et eget dokument med `page` som felt og slå sammen etterpå.
 
 </details>
 
@@ -361,14 +350,13 @@ Dere velger selv hvor embeddingene lages:
 
 - **A) I applikasjonskoden:** Beregn vektorer i Python med `sentence-transformers` og send dem til OpenSearch
   sammen med teksten. I `search()` beregner dere en vektor for spørringen også.
-- **B) I OpenSearch:** Registrer en modell i ML Commons og la en ingest pipeline lage vektorene ved indeksering,
-  slik vi gjorde på møte 3.
+- **B) I OpenSearch:** Registrer en modell i ML Commons og la en ingest pipeline lage vektorene ved indeksering.
 
 **Spørsmål:**
 
 - Hvorfor valgte dere A eller B? Hva er fordelene og ulempene med hver?
 - Hvilken modell valgte dere? Hvorfor må modellen være den samme ved indeksering og søk?
-- Hvilke spørsmål ble bedre med vektorsøk? Ble noen *dårligere*?
+- Hvilke spørsmål ble bedre med vektorsøk? Ble noen _dårligere_?
 - Kjør et søk i **Under panseret**. Hvor lang tid tar embeddingen av spørringen, sammenlignet med selve kNN-søket?
   Hvorfor tar det første søket etter en kodeendring så mye lenger tid?
 
@@ -378,12 +366,10 @@ Dere velger selv hvor embeddingene lages:
 Forhåndsnedlastede modeller (se `backend/shared/models.py`):
 
 - `sentence-transformers/all-MiniLM-L6-v2` – rask og generell
-- `BAAI/bge-small-en-v1.5` – trent spesielt for søk. Les [modellkortet](https://huggingface.co/BAAI/bge-small-en-v1.5)
-  om hva som skal stå foran *spørringen*!
+- `BAAI/bge-small-en-v1.5` – trent spesielt for søk. Se [huggingface](https://huggingface.co/BAAI/bge-small-en-v1.5)
 
-Begge gir vektorer med 384 dimensjoner. Legg modellnavnet i `sokemotor/felles.py`, så indeksering og søk
-garantert bruker samme modell. Indekseringen tar et par minutter på CPU – start med noen få sider mens
-dere tester.
+Begge gir vektorer med 384 dimensjoner. Legg modellnavnet i `sokemotor/felles.py`, og bruk samme modell til både indeksering og søk. Indekseringen kan ta en del tid på CPU
+– start med noen få sider mens dere tester.
 
 </details>
 
@@ -391,12 +377,14 @@ dere tester.
 <summary>📚 Hint 2</summary>
 
 **A)**
+
 - `sentence_model(name).encode(texts, normalize_embeddings=True)` gir en matrise med vektorer.
 - [`knn_vector`-feltet](https://docs.opensearch.org/latest/field-types/supported-field-types/knn-vector/) krever
   `"settings": {"index": {"knn": True}}` på indeksen.
 - [`knn`-query](https://docs.opensearch.org/latest/query-dsl/specialized/k-nn/)
 
 **B)**
+
 - Se `3 - semantisk søk/indexer/index_data.py` – der finnes all koden for å registrere modellen, lage ingest pipeline og
   `neural`-query.
 
@@ -418,8 +406,6 @@ Mapping:
     },
 }}
 ```
-
-I `process_pdf()`:
 
 I `felles.py`:
 
@@ -454,12 +440,13 @@ body = {
 
 ## Oppgave 6: Hybridsøk (15 min)
 
-Sammenlign tabellen i evalueringen for BM25 og vektorsøk. Dere vil trolig se at de feiler på *forskjellige* spørsmål.
+Sammenlign tabellen i evalueringen for BM25 og vektorsøk. Dere vil trolig se at de feiler på _forskjellige_ spørsmål.
 
 **Spørsmål:**
 
 - Hva kjennetegner spørsmålene der BM25 vinner? Og der vektorsøk vinner?
-- Kan dere få det beste fra begge verdener?
+- Kan dere få det beste fra begge verdener? Gjøre flere søk og kombinere resultatene?
+- Hvordan bør scorene fra forskjellige søk kombineres? Holder det å legge dem sammen?
 
 <details>
 <summary>💭 Hint 1</summary>
@@ -468,7 +455,7 @@ Scorene fra BM25 og vektorsøk er på helt forskjellige skalaer (BM25 kan være 
 så dere kan ikke bare legge dem sammen. To vanlige løsninger:
 
 - **Normalisering:** skaler begge til 0–1 og ta et vektet snitt.
-- **Reciprocal Rank Fusion (RRF):** se bort fra scorene og bruk bare *plasseringene*: `score = Σ 1 / (60 + rank)`.
+- **Reciprocal Rank Fusion (RRF):** se bort fra scorene og bruk bare _plasseringene_: `score = Σ 1 / (60 + rank)`.
 
 </details>
 
@@ -514,13 +501,13 @@ return rrf([bm25["hits"]["hits"], dense["hits"]["hits"]], k)
 
 ## Oppgave 7: Figurer og multimodalt søk (15 min)
 
-Noen spørsmål i fasiten handler om figurer, f.eks. et skjermbilde eller et diagram. Boka har både rasterbilder og
+Noen spørsmål i fasiten handler om figurer, f.eks. et skjermbilde eller et diagram. Boka har både bilder og
 figurer tegnet som vektorgrafikk. Hvordan kan dere gjøre figurene søkbare?
 
-Mulige veier:
+Mulige måter:
 
 - **A) Bilde-embeddings:** Hent ut bildene fra PDF-en, og bruk en modell som CLIP som legger bilder og tekst i
-  samme vektorrom (som på møte 4).
+  samme vektorrom.
 - **B) Figurtekst:** Hver figur har en bildetekst («Figure 19.4: The bowtie structure of the Web»). Den kan indekseres
   som et eget dokument eller felt, eventuelt sammen med teksten rundt figuren.
 - **C) Generert beskrivelse:** La en visuell språkmodell (VLM) beskrive bildet med ord, og indekser beskrivelsen som tekst.
@@ -529,14 +516,13 @@ Mulige veier:
 
 - Hvilken vei valgte dere? Hva koster den ved indeksering og ved søk?
 - Hvorfor kan CLIP slite med figurene i en lærebok?
-- Hvorfor fungerer kanskje B overraskende bra her – og når ville den ikke gjort det?
 
 <details>
 <summary>💭 Hint 1</summary>
 
 - Bildetekstene i denne PDF-en starter med tegnet `◮`, f.eks. `◮Figure 9.1`. På de skannede sidene finnes
   figurtekstene bare i OCR-teksten, og der blir `◮` gjerne til `>`.
-- En skannet side er *ett stort bilde* av hele siden. Bør det til CLIP?
+- En skannet side er _ett stort bilde_ av hele siden. Bør en slik side sendes til CLIP?
 - CLIP er trent på bilder fra nettet med tilhørende tekst – ikke på diagrammer med mye tekst i.
 - Vektorgrafikk (linjer og bokser tegnet av PDF-en) er ikke bilder, men teksten i dem kommer ofte med i `get_text()`.
 
@@ -548,7 +534,7 @@ Mulige veier:
 - PyMuPDF: `page.get_images(full=True)` gir bildene på en side, og `pymupdf.Pixmap(pdf, xref)` henter et bilde, og
   `Image.open(io.BytesIO(pix.tobytes("png")))` (PIL) gjør det om til et bilde modellen kan ta imot. Hopp over bittesmå bilder (ikoner o.l.).
 - `sentence_model("sentence-transformers/clip-ViT-B-32").encode([pil_image, ...])` gir bildevektorer (512 dim),
-  og `.encode("a picture of a bike")` gir en tekstvektor i *samme* rom.
+  og `.encode("a picture of a bike")` gir en tekstvektor i _samme_ rom.
 - Bruk et eget `knn_vector`-felt for bildevektorene, siden dimensjonen er forskjellig fra tekstvektorene.
 - Alternativt kan hele sider rendres som bilder: `page.get_pixmap(dpi=72)`.
 
@@ -591,7 +577,7 @@ I `search()` legges en tredje rangering til i RRF-en – et `knn`-søk på `imag
 ### Bonus 1: Reranking
 
 Hent f.eks. de 30 beste sidene fra hybridsøket, og ranger dem på nytt med en cross-encoder som ser på spørsmålet og
-teksten *sammen*.
+teksten _sammen_.
 
 - `cross_encoder("cross-encoder/ms-marco-MiniLM-L-6-v2").predict([(query, text), ...])` i `shared.models`
 - Hva skjer med scoren? Og med svartiden?
@@ -599,28 +585,8 @@ teksten *sammen*.
 ### Bonus 2: Finjuster
 
 Prøv å vekte rangeringene i hybridsøket, endre chunk-størrelse, søke i flere felt, eller fjerne innholdsfortegnelsen
-og stikkordregisteret fra indeksen. Hva gir mest? Pass på at dere ikke tilpasser dere for mye til dev-settet!
+og stikkordregisteret fra indeksen. Pass samtidig på at dere ikke tilpasser løsningen for mye til dev-settet!
 
-### Bonus 3: Highlighting
+### Bonus 3: FFA
 
-Vis hvilke ord som traff i snippeten med [highlighting](https://docs.opensearch.org/latest/search-plugins/searching-data/highlight/).
-Frontend viser `snippet` som ren tekst – hvordan ville dere løst det?
-
-### Bonus 4: Oppdateringer og sletting
-
-Hva skjer hvis den samme PDF-en lastes opp to ganger? Eller en ny versjon? Hva burde skje?
-
----
-
-## Avslutning: Det skjulte testsettet 🏆
-
-På slutten av møtet åpner vi det skjulte testsettet. Skriv inn lagnavnet deres i fanen **Evaluering** og trykk
-**Send til leaderboard 🏆**. Søket deres kjøres da mot testspørsmålene, og scoren dukker opp på leaderboardet på
-storskjermen. Fasiten ligger bare på leaderboardet, så dere får se scoren, men ikke hvilke sider som var riktige.
-Dere kan sende inn flere ganger – det er den beste innsendingen som teller.
-
-**Til oppsummeringen:**
-
-- Hva ga mest økning i score? Hva ga minst?
-- Hvor stor var forskjellen mellom dev og test? Hva sier det om tilpasningen deres?
-- Hva overrasket dere med parsingen?
+Hvor høy evalueringsscore klarer dere å få?

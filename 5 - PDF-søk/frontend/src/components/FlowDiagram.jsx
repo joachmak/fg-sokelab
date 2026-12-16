@@ -9,23 +9,23 @@ const H = 108;
 export const NODES = {
   frontend: { x: 20, y: 34, title: "Nettleser", sub: "frontend/ (React)" },
   api: { x: 250, y: 34, title: "Søke-API", sub: "api/main.py" },
-  search: { x: 480, y: 34, title: "search()", sub: "sokemotor/sok.py", todo: true },
+  search: { x: 480, y: 34, w: 200, title: "search()", sub: "sokemotor/sok.py", todo: true },
   models: { x: 535, y: 176, title: "ML-modeller", sub: "shared/models.py" },
   opensearch: { x: 800, y: 34, w: 180, h: 390, title: "OpenSearch", sub: "søkeindeksen" },
   postgres: { x: 20, y: 316, title: "Postgres", sub: "app-databasen" },
   worker: { x: 250, y: 316, title: "Indekserer", sub: "indexer/worker.py" },
-  pipeline: { x: 480, y: 316, title: "process_pdf()", sub: "sokemotor/indeksering.py", todo: true },
+  pipeline: { x: 480, y: 316, w: 200, title: "process_pdf()", sub: "sokemotor/indeksering.py", todo: true },
 };
 
 export const EDGES = {
   "fe-api": { d: "M190,88 L250,88", label: [220, 78] },
   "api-search": { d: "M420,88 L480,88", label: [450, 78] },
-  "search-os": { d: "M650,88 L800,88", label: [725, 78] },
+  "search-os": { d: "M680,88 L800,88", label: [740, 78] },
   "search-models": { d: "M600,142 L600,176", label: [592, 163], anchor: "end" },
   "api-pg": { d: "M300,142 C300,236 136,226 136,316", label: [228, 246] },
   "pg-worker": { d: "M190,370 L250,370", label: [220, 360] },
   "worker-pipeline": { d: "M420,370 L480,370", label: [450, 360] },
-  "pipeline-os": { d: "M650,370 L800,370", label: [725, 360] },
+  "pipeline-os": { d: "M680,370 L800,370", label: [740, 360] },
   "pipeline-models": { d: "M600,316 L600,284", label: [592, 299], anchor: "end" },
 };
 
