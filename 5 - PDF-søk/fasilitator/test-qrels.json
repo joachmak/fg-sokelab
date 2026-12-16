@@ -1,0 +1,194 @@
+{
+  "name": "test",
+  "filename": "iir.pdf",
+  "queries": [
+    {
+      "id": "t01",
+      "query": "the web graph has the shape of a bow tie",
+      "category": "skannet",
+      "relevant": {
+        "463": 2,
+        "464": 2
+      }
+    },
+    {
+      "id": "t02",
+      "query": "advertisers pay the search engine only when someone clicks on their ad",
+      "category": "skannet",
+      "relevant": {
+        "467": 2,
+        "468": 1
+      }
+    },
+    {
+      "id": "t03",
+      "query": "estimating how big a search engine's index is by checking overlap with another engine",
+      "category": "skannet",
+      "relevant": {
+        "472": 2,
+        "473": 1,
+        "470": 1,
+        "471": 1
+      }
+    },
+    {
+      "id": "t04",
+      "query": "the three kinds of web searches: looking for information, going to a specific site, or getting something done",
+      "category": "skannet",
+      "relevant": {
+        "469": 2,
+        "470": 2
+      }
+    },
+    {
+      "id": "t05",
+      "query": "how does a web browser fetch a page from a server",
+      "category": "skannet",
+      "relevant": {
+        "459": 2
+      }
+    },
+    {
+      "id": "t06",
+      "query": "the user hit the wrong keys when typing the query",
+      "category": "omskrivning",
+      "relevant": {
+        "93": 2,
+        "94": 2
+      }
+    },
+    {
+      "id": "t07",
+      "query": "the short preview text shown under each search result",
+      "category": "omskrivning",
+      "relevant": {
+        "207": 1,
+        "208": 2,
+        "209": 2
+      }
+    },
+    {
+      "id": "t08",
+      "query": "cutting words down to their root form",
+      "category": "omskrivning",
+      "relevant": {
+        "69": 2,
+        "70": 1
+      }
+    },
+    {
+      "id": "t09",
+      "query": "words that often occur together reveal that they are related",
+      "category": "omskrivning",
+      "relevant": {
+        "229": 2
+      }
+    },
+    {
+      "id": "t10",
+      "query": "teaching a model to order results using examples judged by people",
+      "category": "omskrivning",
+      "relevant": {
+        "381": 2,
+        "382": 2,
+        "378": 1
+      }
+    },
+    {
+      "id": "t11",
+      "query": "how can one judge whether one search system is better than another",
+      "category": "omskrivning",
+      "relevant": {
+        "189": 2,
+        "190": 1
+      }
+    },
+    {
+      "id": "t12",
+      "query": "what is precision",
+      "category": "tvetydig",
+      "relevant": {
+        "42": 2,
+        "192": 2,
+        "193": 1
+      }
+    },
+    {
+      "id": "t13",
+      "query": "what is clustering",
+      "category": "tvetydig",
+      "relevant": {
+        "386": 2,
+        "387": 1
+      }
+    },
+    {
+      "id": "t14",
+      "query": "naive Bayes text classification",
+      "category": "tvetydig",
+      "relevant": {
+        "295": 2,
+        "296": 1,
+        "297": 1
+      }
+    },
+    {
+      "id": "t15",
+      "query": "how does the k-means algorithm work",
+      "category": "tvetydig",
+      "relevant": {
+        "397": 2,
+        "398": 2,
+        "399": 1,
+        "400": 1,
+        "401": 1
+      }
+    },
+    {
+      "id": "t16",
+      "query": "a diagram of points with a wide margin between two classes",
+      "category": "figur",
+      "relevant": {
+        "358": 2,
+        "357": 1
+      }
+    },
+    {
+      "id": "t17",
+      "query": "screenshot of a news collection being split into groups, then regrouped after the user picks some",
+      "category": "figur",
+      "relevant": {
+        "390": 2,
+        "389": 1
+      }
+    },
+    {
+      "id": "t18",
+      "query": "a drawing of a plane divided into cells around each training point",
+      "category": "figur",
+      "relevant": {
+        "334": 2,
+        "335": 1
+      }
+    },
+    {
+      "id": "t19",
+      "query": "distributed index construction with MapReduce",
+      "category": "eksakt term",
+      "relevant": {
+        "112": 2,
+        "113": 2,
+        "114": 2
+      }
+    },
+    {
+      "id": "t20",
+      "query": "variable byte encoding with a continuation bit",
+      "category": "eksakt term",
+      "relevant": {
+        "133": 2,
+        "134": 2
+      }
+    }
+  ]
+}
