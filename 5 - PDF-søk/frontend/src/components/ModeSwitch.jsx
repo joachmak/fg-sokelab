@@ -1,11 +1,12 @@
 // Ferdig: bryter mellom deltakernes kode og løsningsforslaget (fasilitator/losning/).
+// Vises bare når løsningsforslaget finnes (sok.py og indeksering.py i fasilitator/losning/).
 import { useState } from "react";
 
 export default function ModeSwitch({ status, onChange, onExplain }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  if (!status) return null;
+  if (!status?.solution_available) return null;
   const on = status.mode === "solution";
   const idx = status.solution_index || {};
   const building = on && idx.pending > 0;
@@ -29,7 +30,7 @@ export default function ModeSwitch({ status, onChange, onExplain }) {
         aria-checked={on}
         className="switch"
         onClick={toggle}
-        disabled={busy || !status.solution_available}
+        disabled={busy}
         aria-label="Bruk løsningsforslaget"
       >
         <span className="switch-knob" />
@@ -39,9 +40,7 @@ export default function ModeSwitch({ status, onChange, onExplain }) {
           {on ? "🎓 Løsningsforslaget brukes" : "Deres kode brukes"}
         </div>
         <div className="small muted">
-          {!status.solution_available ? (
-            <>Løsningsforslaget finnes ikke i <code>{status.solution_dir}</code> – bryteren er bare for fasilitator.</>
-          ) : on ? (
+          {on ? (
             <>
               Hele appen (Søk, Evaluering og denne siden) bruker <code>{status.solution_dir}</code>, med egen indeks{" "}
               <code>{status.solution_index_name}</code>. Deres kode og indeks er urørt.{" "}
