@@ -70,8 +70,6 @@ Oppgavene er bevisst åpne. Under hver oppgave finnes hint i lag – bruk så ma
 
 - Hvor er PDF-en lagret nå? Hvilken komponent oppdager at den er der, og hvordan?
 - Hva skjer i loggen? Hvorfor blir dokumentet stående som «Venter på indeksering»?
-- Åpne `backend/data/dev-qrels.json`. Hva betyr tallene under `relevant`?
-- Hva måler nDCG@10, MRR@10 og Recall@5? Hvorfor er nDCG en bedre hovedscore enn Recall for oss?
 
 > 💡 Bruk **Under panseret** gjennom hele møtet: der ser dere nøyaktig hvilke kall `search()` gjør mot OpenSearch,
 > hva som ligger i indeksen, og hvor tiden går.
